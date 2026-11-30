@@ -348,16 +348,32 @@ class SettingsRepoProcessor:
                 for details in error.errors
                 if section in _sections_for_graphql_errors((details,))
             )
+            reason = _graphql_error_reason(matching)
             record_unavailable(
                 result,
                 section,
-                reason=_graphql_error_reason(matching),
+                reason=reason,
                 error=error,
             )
             await self._monitor.send_event(
-                FeedbackEvent("fetch", "error", f"settings {section} is unavailable")
+                FeedbackEvent(
+                    "fetch",
+                    "debug"
+                    if section == "security" and reason == "forbidden"
+                    else "error",
+                    f"settings {section} is unavailable",
+                )
             )
-        result.errors.append("settings: partial GraphQL response")
+        security_only_forbidden = (
+            sections == {"security"}
+            and not bypass_errors
+            and all(
+                _graphql_error_reason((details,)) == "forbidden"
+                for details in error.errors
+            )
+        )
+        if not security_only_forbidden:
+            result.errors.append("settings: partial GraphQL response")
 
     async def _fetch_actions_names(
         self,

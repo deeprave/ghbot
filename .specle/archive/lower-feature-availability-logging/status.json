@@ -1,0 +1,25 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "bugfix",
+  "status": "complete",
+  "created_at": 1796065625,
+  "activated_at": null,
+  "progress": {"completed": 2, "total": 2},
+  "verification": {"status": "pass"},
+  "review": {"status": "pass", "findings": 0},
+  "delivery": {
+    "reference": "https://github.com/deeprave/ghbot/pull/76",
+    "head_branch": "bugfix/lower-feature-availability-logging",
+    "target_branch": "main",
+    "commit": "3f467dd58f074a4f709426d9798236439e512dc9",
+    "completion": {
+      "reference": "https://github.com/deeprave/ghbot/pull/76",
+      "head_branch": "bugfix/lower-feature-availability-logging",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "updated_at": 1796073342,
+  "archived_at": 1796076436
+}

@@ -1,10 +1,6 @@
-[build-system]
-requires = ["uv-build"]
-build-backend = "uv_build"
-
 [project]
 name = "ghbot"
-version = "1.1.0"
+version = "1.1.1"
 description = "Autofix for github"
 readme = "README.md"
 authors = [
@@ -61,3 +57,7 @@ dev = [
     "pre-commit>=4.7.0",
     "jsonschema>=4.26.0",
 ]
+
+[build-system]
+requires = ["uv-build"]
+build-backend = "uv_build"

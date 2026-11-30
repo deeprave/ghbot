@@ -424,11 +424,28 @@ class InfoRepoProcessor:
         except (GitHubPrimaryRateLimitError, GitHubSecondaryRateLimitError):
             raise
         except GitHubApiError as e:
+            if message := _security_alerts_not_enabled_message(e):
+                await self._monitor.send_event(FeedbackEvent("fetch", "debug", message))
+                result.results["security_alerts"] = []
+                record_unavailable(
+                    result, "security_alerts", reason="disabled", error=e
+                )
+                return
             await self._monitor.send_event(
                 FeedbackEvent("fetch", "error", f"failed to fetch security alerts: {e}")
             )
             result.results["security_alerts"] = []
             result.errors.append(f"security alerts: {e}")
+
+
+def _security_alerts_not_enabled_message(error: GitHubApiError) -> str | None:
+    """Return a safe message for an expected vulnerability-alert feature gate."""
+    if not isinstance(error, GitHubForbiddenError):
+        return None
+    message = str(error).casefold()
+    if "vulnerability alerts are disabled" in message:
+        return "Vulnerability alerts are not enabled for this repository."
+    return None
 
 
 class LoggingMonitor:
