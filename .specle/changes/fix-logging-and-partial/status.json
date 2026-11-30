@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1796079333,
   "activated_at": null,
   "progress": {"completed": 4, "total": 4},
@@ -11,9 +11,9 @@
     "reference": "https://github.com/deeprave/ghbot/pull/77",
     "head_branch": "bugfix/fix-logging-and-partial",
     "target_branch": "main",
-    "commit": "65031d2e1e7ff903210fc86568a7ad6e82bb2a11"
+    "commit": "9503de6"
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1796082789
+  "updated_at": 1796083070
 }
