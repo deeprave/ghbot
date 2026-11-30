@@ -193,12 +193,22 @@ def test_activity_collection_renders_plain_table_and_json_with_unavailability():
     document = report.document()
 
     assert document["summary"]["repos_scanned"] == 1
+    assert "unique_contributors" not in document["summary"]
     assert document["repositories"][0]["repository"] == "acme/api"
     assert "acme/api" in report.render("plain")
     assert "N/A (forbidden)" in report.render("plain")
     assert "Latest release: v1.0.0" in report.render("plain")
+    assert "v1.0.0 (2026-11-01T00:00:00Z)" in report.render("plain")
     assert "Latest merged pull request: #4" in report.render("plain")
     assert "Issues: opened 3, closed 2, open 1" in report.render("plain")
+    assert "Open pull requests: 2; oldest 2026-09-01T00:00:00Z" in report.render(
+        "plain"
+    )
+    assert (
+        "Stale pull requests: 1; oldest activity 2026-10-01T00:00:00Z"
+        in report.render("plain")
+    )
+    assert "oldest open 2026-10-01T00:00:00Z" in report.render("plain")
     assert "Dependabot pull requests: open 1, merged 1, ignored 1" in report.render(
         "plain"
     )

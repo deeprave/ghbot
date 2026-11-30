@@ -189,6 +189,7 @@ class ActivityRepoProcessor:
         self._options = ActivityOptions.from_mapping(options or {})
         self._owner_type = owner_type
         self._dependabot_candidates: list[dict[str, object]] = []
+        self._pull_requests_collected = False
 
     @property
     def owner(self) -> str:
@@ -242,7 +243,7 @@ class ActivityRepoProcessor:
             repository = data.get("repository")
             if not isinstance(repository, Mapping):
                 raise GitHubApiError("activity response has no repository data")
-            self._project_core_activity(result, repository)
+            await self._project_core_activity(result, repository)
         except GitHubGraphQLPartialDataError as error:
             repository = error.data.get("repository")
             if not isinstance(repository, Mapping):
@@ -259,20 +260,8 @@ class ActivityRepoProcessor:
                 )
             else:
                 try:
-                    self._project_core_activity(result, repository)
-                except GitHubApiError as projection_error:
-                    await self._record_fetch_error(
-                        result,
-                        (
-                            "default_branch_last_commit_at",
-                            "default_branch_commit_count",
-                            "latest_release",
-                            "issues",
-                        ),
-                        "core activity",
-                        projection_error,
-                    )
-                else:
+                    await self._project_core_activity(result, repository)
+                finally:
                     await self._record_partial_core_error(result, error)
         except (GitHubPrimaryRateLimitError, GitHubSecondaryRateLimitError):
             raise
@@ -333,8 +322,26 @@ class ActivityRepoProcessor:
             reason=_graphql_error_reason(error),
         )
 
-    def _project_core_activity(
+    async def _project_core_activity(
         self, result: RepoResult, repository: Mapping[str, object]
+    ) -> None:
+        for metrics, subject, projector in (
+            (
+                ("default_branch_last_commit_at", "default_branch_commit_count"),
+                "default branch activity",
+                self._project_default_branch_activity,
+            ),
+            (("latest_release",), "latest release", self._project_latest_release),
+            (("issues",), "issues", self._project_issues),
+        ):
+            try:
+                projector(result, repository)
+            except GitHubApiError as error:
+                await self._record_fetch_error(result, metrics, subject, error)
+
+    @staticmethod
+    def _project_default_branch_activity(
+        result: RepoResult, repository: Mapping[str, object]
     ) -> None:
         branch = repository.get("defaultBranchRef")
         if not isinstance(branch, Mapping):
@@ -353,6 +360,11 @@ class ActivityRepoProcessor:
         result.results["default_branch"] = branch.get("name")
         result.results["default_branch_last_commit_at"] = committed_at
         result.results["default_branch_commit_count"] = history["totalCount"]
+
+    @staticmethod
+    def _project_latest_release(
+        result: RepoResult, repository: Mapping[str, object]
+    ) -> None:
         release = repository.get("latestRelease")
         if release is None:
             result.results["latest_release"] = None
@@ -363,6 +375,9 @@ class ActivityRepoProcessor:
             }
         else:
             raise GitHubApiError("activity response has an invalid release")
+
+    @staticmethod
+    def _project_issues(result: RepoResult, repository: Mapping[str, object]) -> None:
         enabled = repository.get("hasIssuesEnabled")
         if enabled is False:
             result.results["issues"] = {
@@ -560,8 +575,22 @@ class ActivityRepoProcessor:
                 else None
             )
             result.results["dependabot_pull_requests"] = dependabot_counts
+            self._pull_requests_collected = True
         except (GitHubPrimaryRateLimitError, GitHubSecondaryRateLimitError):
             raise
+        except ValueError:
+            await self._record_fetch_error(
+                result,
+                (
+                    "pull_requests",
+                    "open_pull_requests",
+                    "stale_pull_requests",
+                    "latest_merged_pull_request",
+                    "dependabot_pull_requests",
+                ),
+                "pull-request timestamps",
+                GitHubApiError("activity pull-request timestamps are invalid"),
+            )
         except GitHubApiError as error:
             await self._record_fetch_error(
                 result,
@@ -577,6 +606,14 @@ class ActivityRepoProcessor:
             )
 
     async def _fetch_dependabot_abandonment(self, result: RepoResult) -> None:
+        if not self._pull_requests_collected:
+            await self._record_fetch_error(
+                result,
+                ("dependabot_abandonment_notice",),
+                "Dependabot abandonment notice",
+                GitHubApiError("pull-request data is unavailable"),
+            )
+            return
         candidates = self._dependabot_candidates
         if self._options.depth is not None:
             candidates = candidates[: self._options.depth]
@@ -667,6 +704,13 @@ class ActivityRepoProcessor:
             )
         except (GitHubPrimaryRateLimitError, GitHubSecondaryRateLimitError):
             raise
+        except ValueError:
+            await self._record_fetch_error(
+                result,
+                ("workflow",),
+                "workflow timestamps",
+                GitHubApiError("workflow timestamps are invalid"),
+            )
         except GitHubApiError as error:
             await self._record_fetch_error(
                 result, ("workflow",), "workflow runs", error
@@ -733,6 +777,10 @@ def _pull_request_record(node: object) -> dict[str, object]:
         or (merged_at is not None and not isinstance(merged_at, str))
     ):
         raise GitHubApiError("activity pull-request response is malformed")
+    _parse_since(created_at)
+    _parse_since(updated_at)
+    if merged_at is not None:
+        _parse_since(merged_at)
     author = node.get("author")
     login = author.get("login") if isinstance(author, Mapping) else None
     return {
@@ -823,6 +871,7 @@ def _workflow_metrics(
             or not isinstance(attempt, int)
         ):
             raise GitHubApiError("workflow response is malformed")
+        _parse_since(completed_at)
         projected.append(
             {
                 "name": name,
@@ -946,14 +995,6 @@ def _activity_summary(results: list[RepoResult]) -> dict[str, object]:
                 )
             ]
         ),
-        "unique_contributors": _metric_total(
-            [
-                value if isinstance(value, int) else None
-                for value in (
-                    result.results.get("unique_contributors") for result in results
-                )
-            ]
-        ),
     }
 
 
@@ -972,8 +1013,8 @@ def _activity_plain(results: list[RepoResult]) -> str:
                 f"  Latest merged pull request: {_merged_pull_request_plain(result)}",
                 f"  Contributors: {display_metric(result, 'unique_contributors', result.results.get('unique_contributors'))}",
                 f"  Pull requests: {_pull_request_totals_plain(result)}",
-                f"  Open pull requests: {_nested_metric(result, 'open_pull_requests', 'count')}",
-                f"  Stale pull requests: {_nested_metric(result, 'stale_pull_requests', 'count')}",
+                f"  Open pull requests: {_backlog_plain(result, 'open_pull_requests', 'oldest_created_at', 'oldest')}",
+                f"  Stale pull requests: {_backlog_plain(result, 'stale_pull_requests', 'oldest_updated_at', 'oldest activity')}",
                 f"  Issues: {_issue_totals_plain(result)}",
                 f"  Dependabot pull requests: {_dependabot_pull_requests_plain(result)}",
                 f"  Dependabot abandonment notice: {_abandonment_plain(result)}",
@@ -1030,7 +1071,9 @@ def _nested_metric(result: RepoResult, metric: str, key: str) -> object:
 def _release_plain(result: RepoResult) -> object:
     value = result.results.get("latest_release")
     if isinstance(value, Mapping):
-        return value.get("tag") or "None"
+        tag = value.get("tag") or "None"
+        published_at = value.get("published_at")
+        return f"{tag} ({published_at})" if published_at else tag
     return display_metric(result, "latest_release", value)
 
 
@@ -1057,12 +1100,26 @@ def _issue_totals_plain(result: RepoResult) -> object:
     if isinstance(value, Mapping):
         if value.get("enabled") is False:
             return "N/A (disabled)"
-        return "opened {opened}, closed {closed}, open {open_count}".format(
+        report = "opened {opened}, closed {closed}, open {open_count}".format(
             opened=value.get("opened"),
             closed=value.get("closed"),
             open_count=value.get("open_count"),
         )
+        oldest = value.get("oldest_open_created_at")
+        return f"{report}; oldest open {oldest}" if oldest else report
     return display_metric(result, "issues", value)
+
+
+def _backlog_plain(
+    result: RepoResult, metric: str, timestamp_key: str, timestamp_label: str
+) -> object:
+    """Render a backlog count with its relevant oldest timestamp."""
+    value = result.results.get(metric)
+    if isinstance(value, Mapping):
+        count = value.get("count")
+        timestamp = value.get(timestamp_key)
+        return f"{count}; {timestamp_label} {timestamp}" if timestamp else count
+    return display_metric(result, metric, value)
 
 
 def _abandonment_plain(result: RepoResult) -> object:

@@ -39,3 +39,11 @@
 - [x] 10. Integrate activity into combined reporting and user documentation.
   - [x] 10.1 Update combo/schema coverage for dynamic section composition. (`tests/unit/test_combo.py`, `tests/unit/test_report_composition.py`)
   - [x] 10.2 Document keyed standalone-schema validation for combo output. (`README.md`)
+
+- [x] 11. Correct accepted post-PR resilience and presentation findings.
+  - [x] 11.1 Add focused coverage for independently projected core groups, unavailable abandonment prerequisites, malformed timestamps, plain backlog/release dates, per-repository-only contributor summaries, and expected disabled-feature log levels. (`tests/unit/test_activity_processor.py`, `tests/unit/test_activity_report_mode.py`, `tests/unit/test_security_processor.py`)
+  - [x] 11.2 Preserve independent activity data through scoped fetch failures; render the missing activity dates; remove the collection contributor aggregate; and confirm expected disabled-feature monitor events already remain debug-level. (`src/ghbot/modes/activity.py`, `src/ghbot/modes/security.py`)
+
+- [x] 12. Validate every activity timestamp before projection ordering or rendering.
+  - [x] 12.1 Add compact coverage for malformed closed/merged pull-request timestamps and skipped/cancelled workflow timestamps. (`tests/unit/test_activity_processor.py`)
+  - [x] 12.2 Validate all pull-request and workflow timestamps while projecting records, preserving scoped unavailable semantics. (`src/ghbot/modes/activity.py`)

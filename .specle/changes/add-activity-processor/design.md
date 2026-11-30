@@ -45,10 +45,10 @@ All calls remain inside `github_api_call()` and use `url_vars` for REST identifi
 
 | Metric group | Source and bounded behaviour | Stored result |
 | --- | --- | --- |
-| Default-branch activity | A GraphQL repository query selects `defaultBranchRef.target` commit `committedDate` and `history(first: 1).totalCount`. | `default_branch_last_commit_at`, `default_branch_commit_count` |
+| Default-branch activity | A GraphQL repository query selects `defaultBranchRef.target` commit `committedDate` and `history(first: 1).totalCount`. Projection is independent from release and issues so a missing branch does not discard their data. | `default_branch_last_commit_at`, `default_branch_commit_count` |
 | Any-branch activity | A paginated GraphQL `refs(refPrefix: "refs/heads/", first: 100, after: ...)` connection selects each commit head's `committedDate`; the maximum is retained. | `any_branch_last_commit_at` |
 | Release and merged PR recency | The core query selects the latest release tag/publication. The complete PR connection supplies the maximum non-null `mergedAt`. | `latest_release`, `latest_merged_pull_request` |
-| Contributors | `GET /repos/{owner}/{repo}/contributors` through `getiter`. Count distinct logins except accounts with API type `Bot` or a login ending `[bot]`. | `unique_contributors` |
+| Contributors | `GET /repos/{owner}/{repo}/contributors` through `getiter`. Count distinct logins except accounts with API type `Bot` or a login ending `[bot]`; retain only that repository-local count. | `unique_contributors` |
 | PR lifecycle and backlog | A paginated GraphQL pull-request connection explicitly requests `OPEN`, `CLOSED`, and `MERGED` states and selects number, state, author login, `createdAt`, `updatedAt`, `mergedAt`, and URL. One traversal produces all-time open, merged, and closed-without-merge counts, current open age, stale open count, and Dependabot categories. | `pull_requests`, `open_pull_requests`, `oldest_open_pull_request_at`, `stale_pull_requests`, `dependabot_pull_requests` |
 | Issues | The core query first reads `hasIssuesEnabled`. When true, GraphQL issue connections supply open and closed totals; their sum is all-time opened, while the open total remains the current open count and supplies the oldest open creation timestamp. | `issues`, `open_issues`, `oldest_open_issue_at` |
 | Dependabot abandonment | From the completed PR traversal, select the most recently updated Dependabot PRs, then newest comments for each. `--depth` limits both connections to 100 by default; zero follows both connections without a limit. Examine only Dependabot-authored text against a narrow recognised abandonment pattern and discard bodies immediately. | `dependabot_abandonment_notice` |
@@ -57,6 +57,11 @@ All calls remain inside `github_api_call()` and use `url_vars` for REST identifi
 The pull-request connection is deliberately exhaustive: accurate all-time state totals, ignored
 Dependabot counts, exact oldest-open/stale values, and latest merged time cannot be derived from a
 single page. Pagination is cursor-validated (non-empty, non-repeated continuation cursors).
+Only a completed pull-request traversal supplies Dependabot abandonment candidates; if it fails,
+the abandonment metric is recorded unavailable rather than as an empty search. Every projected
+pull-request timestamp (`createdAt`, `updatedAt`, and non-null `mergedAt`) and workflow-run
+completion timestamp is validated before sorting or reporting. Timestamp parsing is scoped to its
+owning metric group so an unexpected non-ISO value cannot fail the repository result.
 The comment phase follows the explicit depth policy: by default it considers no more than 100
 candidate PRs and 100 newest comments per candidate; `--depth 0` paginates both connections
 without a limit. It stores only a positive abandonment signal and the matching PR's number, URL,
@@ -108,8 +113,11 @@ groups by workflow name. Each nested
 group has a dedicated human-readable formatter: plain output never uses Python or JSON mapping
 representations. Table output retains default commit, contributor, open/stale PR, and Dependabot
 columns, and replaces its ambiguous Workflow column with Success rate, Last success, and Last
-failure. Collection summary totals are emitted only when every contributing repository
-has the relevant fetched metric; otherwise the summary is `null` and indicates incomplete data.
+failure. Release publication, oldest open PR/issue, and oldest stale-PR timestamps appear with
+their corresponding plain-text metrics. Contributor counts are per repository; the collection
+summary does not claim a global unique-contributor count. Collection summary totals are emitted
+only when every contributing repository has the relevant fetched metric; otherwise the summary is
+`null` and indicates incomplete data.
 The report document does not carry a schema ID; consumers obtain it from `ghbot --schema activity`
 or `ghbot --schema --list`.
 
@@ -134,6 +142,7 @@ as empty. A malformed connection or cursor has the same scoped unavailable outco
 | Issues disabled | Explicit not-applicable issue representation, not zero counts |
 | `GitHubNotFoundError` or permission failure for an independent group | Mark only its metrics unavailable with the established reason and continue |
 | Recoverable API/GraphQL/malformed-response failure | Safe fetch event, scoped unavailable metadata, partial result when any other activity data exists |
+| Optional GitHub feature is disabled or not enabled | Preserve unavailable report metadata and emit a debug monitor event rather than an error |
 | No reportable group is available | Failed repository result |
 | Primary/secondary rate limits or another `FatalError` | Re-raise unchanged to the shared runner and rate-limit policy |
 
@@ -150,6 +159,9 @@ Add focused behavioural coverage for the new mode:
 - Completed-workflow aggregation with only `success`/`failure` rate inputs, activity-period failure
   groups by workflow, and the 20-run limit.
 - Plain/table/JSON rendering of every report group, unavailable summary semantics, strict schema registration, and JSON-schema validation.
+- Independent core-group projection, failed-PR prerequisite handling, comprehensive scoped
+  pull-request/workflow timestamp validation, per-repository contributor-only summaries, and debug
+  logging for expected disabled GitHub features.
 
 Run the mandatory repository gates through `uv run`:
 

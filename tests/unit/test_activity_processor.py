@@ -222,6 +222,8 @@ async def test_repeated_pull_request_cursor_marks_only_pr_metrics_unavailable(
     assert result.status == "partial"
     assert result.results["pull_requests"] is None
     assert result.results["unique_contributors"] == 1
+    assert result.results["dependabot_abandonment_notice"] is None
+    assert result.unavailable["dependabot_abandonment_notice"].reason == "error"
 
 
 @pytest.mark.anyio
@@ -462,3 +464,107 @@ async def test_partial_core_graphql_response_retains_unaffected_activity(monkeyp
     assert result.results["default_branch_commit_count"] == 12
     assert result.results["latest_release"] is None
     assert result.unavailable["latest_release"].reason == "error"
+
+
+@pytest.mark.anyio
+async def test_missing_default_branch_preserves_release_and_issue_activity(monkeypatch):
+    class NoDefaultBranchGitHub(ActivityGitHub):
+        async def graphql(self, query: str, **variables):
+            if "ActivityCore" in query:
+                data = await super().graphql(query, **variables)
+                data["repository"]["defaultBranchRef"] = None
+                return data
+            return await super().graphql(query, **variables)
+
+    monkeypatch.setattr("ghbot.modes.activity.github_api_call", _passthrough)
+    result = await ActivityRepoProcessor(
+        "acme", "api", NoDefaultBranchGitHub(), Monitor()
+    ).run()
+
+    assert result.status == "partial"
+    assert result.results["default_branch_last_commit_at"] is None
+    assert result.unavailable["default_branch_last_commit_at"].reason == "error"
+    assert result.results["latest_release"] == {
+        "tag": "v1.0.0",
+        "published_at": "2026-11-01T00:00:00Z",
+    }
+    assert result.results["issues"]["opened"] == 7
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("state", "timestamp_field"),
+    [
+        ("OPEN", "updatedAt"),
+        ("CLOSED", "createdAt"),
+        ("CLOSED", "updatedAt"),
+        ("MERGED", "mergedAt"),
+    ],
+)
+async def test_malformed_pull_request_timestamp_is_scoped_to_pr_metrics(
+    monkeypatch, state, timestamp_field
+):
+    class BadTimestampGitHub(ActivityGitHub):
+        async def graphql(self, query: str, **variables):
+            if "ActivityPullRequests" in query:
+                node = {
+                    "number": 1,
+                    "state": state,
+                    "author": {"login": "octocat"},
+                    "createdAt": "2026-11-01T00:00:00Z",
+                    "updatedAt": "2026-11-02T00:00:00Z",
+                    "mergedAt": ("2026-11-03T00:00:00Z" if state == "MERGED" else None),
+                    "url": "https://example.test/pull/1",
+                }
+                node[timestamp_field] = "not-a-timestamp"
+                return {
+                    "repository": {
+                        "pullRequests": {
+                            "nodes": [node],
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                        }
+                    }
+                }
+            return await super().graphql(query, **variables)
+
+    monkeypatch.setattr("ghbot.modes.activity.github_api_call", _passthrough)
+    result = await ActivityRepoProcessor(
+        "acme", "api", BadTimestampGitHub(), Monitor()
+    ).run()
+
+    assert result.status == "partial"
+    assert result.results["pull_requests"] is None
+    assert result.unavailable["pull_requests"].reason == "error"
+    assert result.results["latest_release"]["tag"] == "v1.0.0"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("conclusion", ["success", "skipped", "cancelled"])
+async def test_malformed_workflow_timestamp_is_scoped_to_workflow(
+    monkeypatch, conclusion
+):
+    class BadWorkflowTimestampGitHub(ActivityGitHub):
+        def getiter(self, url: str, *, url_vars=None, iterable_key=None):
+            if url.endswith("/actions/runs?status=completed"):
+
+                async def workflow_runs():
+                    yield {
+                        "name": "test",
+                        "conclusion": conclusion,
+                        "updated_at": "not-a-timestamp",
+                        "html_url": "https://example.test/runs/1",
+                        "run_attempt": 1,
+                    }
+
+                return workflow_runs()
+            return super().getiter(url, url_vars=url_vars, iterable_key=iterable_key)
+
+    monkeypatch.setattr("ghbot.modes.activity.github_api_call", _passthrough)
+    result = await ActivityRepoProcessor(
+        "acme", "api", BadWorkflowTimestampGitHub(), Monitor()
+    ).run()
+
+    assert result.status == "partial"
+    assert result.results["workflow"] is None
+    assert result.unavailable["workflow"].reason == "error"
+    assert result.results["latest_release"]["tag"] == "v1.0.0"

@@ -2,7 +2,7 @@
   "$schema": "specle://schemas/findings/1.0",
   "question": "Does the activity processor meet its reporting, resilience, and data-handling contract?",
   "scope": "add-activity-processor",
-  "status": "complete",
+  "status": "triaged",
   "sources": [
     {
       "id": "local-review-2026-11-29",
@@ -87,9 +87,210 @@
       "system": "local",
       "kind": "delegated-code-review",
       "revision": "working-tree-activity-final"
+    },
+    {
+      "id": "pr75-sourcery-review-2026-11-30",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/75#pullrequestreview-6106238997",
+      "revision": "e49c40fa124aa4a9fa35b4900f8fb3a9fb3d3111"
+    },
+    {
+      "id": "user-feature-enablement-logging-2026-11-30",
+      "system": "user",
+      "kind": "runtime-observation",
+      "revision": "feature/add-activity-processor"
+    },
+    {
+      "id": "independent-post-pr75-revision-review-2026-11-30",
+      "system": "local",
+      "kind": "delegated-code-review",
+      "revision": "working-tree-post-pr75-revision"
+    },
+    {
+      "id": "independent-post-pr75-timestamp-review-2026-11-30",
+      "system": "local",
+      "kind": "delegated-code-review",
+      "revision": "working-tree-complete-timestamp-validation"
     }
   ],
   "findings": [
+    {
+      "id": "independent-post-pr75-revision-1",
+      "source_ids": ["independent-post-pr75-revision-review-2026-11-30"],
+      "severity": "P3",
+      "description": "Malformed pull-request timestamps outside stale-open evaluation can be reported as valid data.",
+      "evidence": "src/ghbot/modes/activity.py:771-790,545-550",
+      "analysis": "Only open pull-request updated timestamps are parsed for staleness. Created, closed, and merged timestamps can be malformed strings that are then sorted or rendered as though valid, leaving the report successful.",
+      "recommendation": "Validate every supplied pull-request timestamp during record projection and make the entire PR metric group unavailable when validation fails.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted as defensive validation for an unlikely upstream contract violation.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "Revision adds complete pull-request timestamp validation."
+      }
+    },
+    {
+      "id": "independent-post-pr75-revision-2",
+      "source_ids": ["independent-post-pr75-revision-review-2026-11-30"],
+      "severity": "P3",
+      "description": "Malformed timestamps on skipped or cancelled workflow runs can affect latest-run ordering without making workflow data unavailable.",
+      "evidence": "src/ghbot/modes/activity.py:856-895",
+      "analysis": "Workflow timestamps are parsed only for success and failure runs. An invalid timestamp on another completed conclusion remains a string, can affect lexical sorting, and is reported as valid workflow data.",
+      "recommendation": "Validate every collected workflow timestamp before sorting and make workflow data unavailable if one is malformed.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted as defensive validation for an unlikely upstream contract violation.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "Revision adds complete workflow timestamp validation."
+      }
+    },
+    {
+      "id": "user-feature-enablement-logging-1",
+      "source_ids": ["user-feature-enablement-logging-2026-11-30"],
+      "severity": "P4",
+      "description": "Expected GitHub feature non-enablement is logged as an error.",
+      "evidence": "Security and scanning collectors report disabled or unenabled GitHub features through error-level logging.",
+      "analysis": "Code scanning, Advanced Security, and comparable optional GitHub features may intentionally be unavailable for a repository. Their absence is reportable availability information, not an application failure.",
+      "recommendation": "Log expected disabled or unenabled feature responses at debug level while preserving their unavailable report semantics.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Expected feature non-enablement should not be reported as an operational error.",
+      "route": "revise",
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-activity-processor", "outcome": "Revision adds debug-level expected-feature logging."}
+    },
+    {
+      "id": "pr75-sourcery-1",
+      "source_ids": ["pr75-sourcery-review-2026-11-30"],
+      "severity": "P3",
+      "description": "Independent core metrics disappear when one core field is unavailable.",
+      "evidence": "src/ghbot/modes/activity.py:263-341; https://github.com/deeprave/ghbot/pull/75#discussion_r4734438813",
+      "analysis": "Core projection raises on one invalid or absent group and the caller consequently marks default-branch, release, and issue metrics unavailable together, discarding independent data returned by GitHub.",
+      "recommendation": "Project each core metric group independently and record unavailability only for the affected group.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted user disposition.",
+      "route": "revise",
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-activity-processor", "outcome": "Revision requires independent core-group projection."}
+    },
+    {
+      "id": "pr75-sourcery-2",
+      "source_ids": ["pr75-sourcery-review-2026-11-30"],
+      "severity": "P3",
+      "description": "A failed pull-request collection is reported as no Dependabot abandonment notice.",
+      "evidence": "src/ghbot/modes/activity.py:497-590; https://github.com/deeprave/ghbot/pull/75#discussion_r4734438821",
+      "analysis": "The empty initial candidate list does not distinguish a completed pull-request scan from a failed one, so abandonment reporting can falsely claim an empty result.",
+      "recommendation": "Track successful pull-request collection and mark abandonment detection unavailable when its prerequisite data was not collected.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted user disposition.",
+      "route": "revise",
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-activity-processor", "outcome": "Revision requires unavailable abandonment detection when PR collection fails."}
+    },
+    {
+      "id": "pr75-sourcery-3",
+      "source_ids": ["pr75-sourcery-review-2026-11-30"],
+      "severity": "P3",
+      "description": "Dependabot abandonment probes can create a large concurrent request burst.",
+      "evidence": "src/ghbot/modes/activity.py:580-641; https://github.com/deeprave/ghbot/pull/75#discussion_r4734438824",
+      "analysis": "The default depth can produce one GraphQL comment request per Dependabot candidate across concurrent repositories before reactive rate-limit handling applies.",
+      "recommendation": "Consider a shared probe budget or pacing mechanism while retaining the configured depth default.",
+      "state": "decided",
+      "decision": "defer",
+      "rationale": "Observe actual API effects before adding proactive pacing.",
+      "route": null
+    },
+    {
+      "id": "pr75-sourcery-4",
+      "source_ids": ["pr75-sourcery-review-2026-11-30"],
+      "severity": "P3",
+      "description": "Workflow sampling can omit a more recently completed run that was created earlier.",
+      "evidence": "src/ghbot/modes/activity.py:644-669; https://github.com/deeprave/ghbot/pull/75#discussion_r4734438835",
+      "analysis": "The REST feed is bounded before completion-time ordering, so the report can have a small recency variance when creation and completion order diverge.",
+      "recommendation": "Consider selecting the bounded sample by completion time.",
+      "state": "decided",
+      "decision": "defer",
+      "rationale": "Minor recency variance is tolerable unless production scans demonstrate a material problem.",
+      "route": null
+    },
+    {
+      "id": "pr75-sourcery-5",
+      "source_ids": ["pr75-sourcery-review-2026-11-30"],
+      "severity": "P3",
+      "description": "A non-conforming timestamp can fail the entire repository activity result.",
+      "evidence": "src/ghbot/modes/activity.py:534,845; https://github.com/deeprave/ghbot/pull/75#discussion_r4734438838",
+      "analysis": "GitHub documents these values as ISO-8601 UTC, so this is unlikely in production. A malformed value nevertheless currently escapes scoped error handling and fails the whole processor.",
+      "recommendation": "Contain timestamp parsing failure to the affected metric group.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted as low-cost defensive handling for an unlikely upstream contract violation.",
+      "route": "revise",
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-activity-processor", "outcome": "Revision requires scoped malformed-timestamp handling."}
+    },
+    {
+      "id": "pr75-sourcery-6",
+      "source_ids": ["pr75-sourcery-review-2026-11-30"],
+      "severity": "P3",
+      "description": "Partial-scan summary totals can be read without their enclosing incomplete-scan metadata.",
+      "evidence": "src/ghbot/modes/activity.py:941-970; https://github.com/deeprave/ghbot/pull/75#discussion_r4734438845",
+      "analysis": "Aggregate totals cover completed repository results while ReportOutcome separately identifies incomplete processing.",
+      "recommendation": "Null aggregate totals whenever selected repositories were not processed.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "The report already carries explicit incomplete-scan metadata; completed-result totals remain useful and correctly scoped.",
+      "route": null
+    },
+    {
+      "id": "pr75-sourcery-7",
+      "source_ids": ["pr75-sourcery-review-2026-11-30"],
+      "severity": "P3",
+      "description": "Removal of the combined schema breaks existing schema lookups.",
+      "evidence": "src/ghbot/schemas/__init__.py:17-24; https://github.com/deeprave/ghbot/pull/75#discussion_r4734438849",
+      "analysis": "This duplicates final-review-combined-schema-1, which addressed the same intentional removal and compatibility claim.",
+      "recommendation": "Treat as a duplicate of the previously declined finding.",
+      "state": "decided",
+      "decision": "duplicate",
+      "rationale": "Duplicate of final-review-combined-schema-1; the combined envelope was intentionally removed because combo is dynamic composition.",
+      "route": null
+    },
+    {
+      "id": "pr75-sourcery-8",
+      "source_ids": ["pr75-sourcery-review-2026-11-30"],
+      "severity": "P3",
+      "description": "Plain activity output omits collected release and backlog-age timestamps.",
+      "evidence": "src/ghbot/modes/activity.py:1034-1090; https://github.com/deeprave/ghbot/pull/75#discussion_r4734438852",
+      "analysis": "The collector already exposes release publication, oldest open PR/issue, and stale PR timestamps, but plain output renders only headline values.",
+      "recommendation": "Include those timestamps in the relevant plain report lines.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted user disposition.",
+      "route": "revise",
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-activity-processor", "outcome": "Revision requires plain release and backlog-age timestamps."}
+    },
+    {
+      "id": "pr75-sourcery-9",
+      "source_ids": ["pr75-sourcery-review-2026-11-30"],
+      "severity": "P3",
+      "description": "The collection-level unique-contributor aggregate double-counts people across repositories.",
+      "evidence": "src/ghbot/modes/activity.py:950-962; https://github.com/deeprave/ghbot/pull/75#discussion_r4734438855",
+      "analysis": "Contributor counts are intentionally per repository; the aggregate has no collection-wide identity set and is therefore misleading.",
+      "recommendation": "Remove the collection-level unique-contributors aggregate while retaining each repository's count.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "Only the per-repository contributor count is required; remove the misleading collection summary instead of computing a global distinct count.",
+      "route": "revise",
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-activity-processor", "outcome": "Revision removes the collection contributor aggregate."}
+    },
     {
       "id": "final-review-combined-schema-1",
       "source_ids": ["final-review-combined-schema-2026-11-30"],
@@ -379,6 +580,11 @@
       "source_ids": ["delegated-workflow-presentation-review-2026-11-30"],
       "outcome": "REQUEST_CHANGES",
       "rationale": "Independent review identified a workflow failure-rate period mismatch requiring triage."
+    },
+    {
+      "source_ids": ["independent-post-pr75-timestamp-review-2026-11-30"],
+      "outcome": "APPROVE",
+      "rationale": "Independent re-review found no actionable issues after complete timestamp validation."
     }
   ],
   "risks": [],

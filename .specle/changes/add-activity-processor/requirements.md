@@ -21,6 +21,8 @@ with security posture or changes since the most recent release.
   to 100; zero means unlimited.
 - **Stale pull request**: An open pull request with no update for more than the configured stale
   threshold, which defaults to 30 days.
+- **Unique contributors**: The distinct non-bot contributors to one repository; it is not a
+  collection-wide identity count.
 - **Workflow success rate**: The proportion of `success` conclusions among the `success` and
   `failure` conclusions in the most recent 20 completed runs. All other conclusions are excluded.
 
@@ -36,7 +38,8 @@ from release drift and configuration posture.
 1. THE CLI SHALL provide an `activity` mode backed by `ActivityRepoProcessor` using the existing
    repository-selection, authentication, concurrency, partial-result, and exit-code behaviour.
 2. THE mode SHALL render plain text by default, table output, and a structured JSON report with
-   `--json`; it SHALL support `--output`.
+   `--json`; it SHALL support `--output`. Plain output SHALL include the collected release,
+   open-backlog, and stale-backlog timestamps alongside their relevant metrics.
 3. THE mode SHALL accept `--since` as an ISO-8601 timestamp for period-bound activity data and
    default its activity window to 30 days before the scan when omitted.
 4. THE mode SHALL be reportable and participate in `combo` using the established discovered-mode
@@ -58,7 +61,8 @@ maintained repositories.
    repository branches, plus the total default-branch commit count.
 2. THE report SHALL include the latest release tag and its publication timestamp, and the latest
    merged pull request and merge timestamp.
-3. THE report SHALL include the count of unique contributors excluding GitHub bot accounts.
+3. THE report SHALL include the per-repository count of unique contributors excluding GitHub bot
+   accounts; it SHALL NOT expose a collection-wide unique-contributor aggregate.
 
 ### Requirement 3: Report pull-request and issue lifecycle activity
 
@@ -117,10 +121,16 @@ data rather than making the whole report misleading.
 #### Acceptance Criteria
 
 1. THE processor SHALL re-raise fatal and rate-limit errors.
-2. WHEN an individual activity fetch has a recoverable API failure, THE processor SHALL preserve
-   fetched activity data, mark only the affected metrics unavailable, and return a partial result.
+2. WHEN an individual activity fetch has a recoverable API failure, invalid field, or malformed
+   timestamp, THE processor SHALL preserve independent fetched activity data, mark only the
+   affected metrics unavailable, and return a partial result. Every projected pull-request and
+   workflow timestamp SHALL be validated before sorting or reporting; a malformed timestamp makes
+   only its owning pull-request or workflow metric group unavailable.
 3. THE report SHALL distinguish fetched-empty, unavailable, disabled, and failed repository data
    using established report conventions.
+4. WHEN an optional GitHub feature is intentionally disabled or not enabled, THE relevant report
+   metric SHALL remain unavailable without an error-level monitor event; the condition SHALL be
+   logged at debug level.
 
 ## Boundaries
 
