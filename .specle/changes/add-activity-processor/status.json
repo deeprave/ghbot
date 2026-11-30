@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1795758842,
   "activated_at": 1795833836,
   "progress": {
@@ -15,8 +15,13 @@
     "status": "pass",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/ghbot/pull/75",
+    "head_branch": "feature/add-activity-processor",
+    "target_branch": "main",
+    "commit": "e49c40fa124aa4a9fa35b4900f8fb3a9fb3d3111"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1796002393
+  "updated_at": 1796005717
 }
