@@ -11,6 +11,8 @@
 
 - Normal `kind: "change"` records use `feature/<slug>`. Bugfixes use `bugfix/<slug>`, refactors use `refactor/<slug>`, and maintenance work uses `chore/<slug>`.
 - Use Conventional Commit-style titles, for example `feat: add security severity breakdowns`.
+- Merge pull requests to `main` with a regular merge commit only. Squash and rebase merges are
+  prohibited.
 
 ## Required checks
 
