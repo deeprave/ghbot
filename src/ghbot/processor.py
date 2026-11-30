@@ -427,6 +427,9 @@ class InfoRepoProcessor:
             if message := _security_alerts_not_enabled_message(e):
                 await self._monitor.send_event(FeedbackEvent("fetch", "debug", message))
                 result.results["security_alerts"] = []
+                record_unavailable(
+                    result, "security_alerts", reason="disabled", error=e
+                )
                 return
             await self._monitor.send_event(
                 FeedbackEvent("fetch", "error", f"failed to fetch security alerts: {e}")

@@ -15,6 +15,19 @@
       "system": "local",
       "kind": "implementation-review",
       "revision": "c6ace3867cf3a6b52ae4675e6eddd55d04f7f06661779024b924585cdfde899e"
+    },
+    {
+      "id": "sourcery-pr76-review-6119230418",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/76",
+      "revision": "27b30cf4faf9aa6375b962c6713ca47a7aeb83ee"
+    },
+    {
+      "id": "independent-review-2026-12-01-revision-3",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "55746561290220cb6160ef8a4f1fb60ade20a87e9d6146f566f1f091fa174183"
     }
   ],
   "findings": [
@@ -37,6 +50,65 @@
         "resulting_change": "lower-feature-availability-logging",
         "outcome": "A sole forbidden settings security section remains unavailable debug-level data without making the repository result partial; all other partial responses retain their error path."
       }
+    },
+    {
+      "id": "sourcery-1",
+      "source_ids": ["sourcery-pr76-review-6119230418"],
+      "severity": "P3",
+      "description": "A mixed forbidden and non-forbidden security GraphQL error is logged only at debug level.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/76#discussion_r4744468107; src/ghbot/modes/settings.py:361-364 derives debug severity from a reason that is forbidden when any matching error is forbidden.",
+      "analysis": "A non-forbidden error affecting the same security section remains actionable and should retain error-level monitoring. The current sole-forbidden success guard already distinguishes all-forbidden errors for result status, but logging does not.",
+      "recommendation": "Use debug severity only when every error mapped to the security section is forbidden.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "A forbidden GraphQL security field establishes expected feature unavailability for the coarse security section. The processor does not retry or probe that section; treating the section as debug-level unavailable is intentional.",
+      "route": null
+    },
+    {
+      "id": "sourcery-2",
+      "source_ids": ["sourcery-pr76-review-6119230418"],
+      "severity": "P2",
+      "description": "Disabled vulnerability alerts are represented as an empty alert list rather than unavailable data.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/76#discussion_r4744468122; src/ghbot/processor.py:427-430 assigns security_alerts to an empty list for the recognised disabled-feature response.",
+      "analysis": "An empty list means the alert endpoint succeeded and found no alerts. A disabled endpoint is unavailable, so consumers cannot currently distinguish the two outcomes.",
+      "recommendation": "Record security alerts as unavailable for the recognised disabled-feature response while retaining its debug-level event.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Disabled alerts must remain distinguishable from a successful scan with zero alerts.",
+      "route": "bugfix",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "bugfix",
+        "execution": "execute",
+        "resulting_change": "lower-feature-availability-logging",
+        "outcome": "The recognised disabled vulnerability-alert response now records security_alerts as unavailable with reason disabled while retaining compatibility with the empty-list value."
+      }
+    },
+    {
+      "id": "sourcery-3",
+      "source_ids": ["sourcery-pr76-review-6119230418"],
+      "severity": "P3",
+      "description": "REST security-analysis data is omitted after a forbidden GraphQL security subsection.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/76#discussion_r4744468134; src/ghbot/modes/settings.py:234-236 returns when security is no longer a mapping.",
+      "analysis": "The REST endpoint independently supplies analysis feature states. Discarding it solely because GraphQL security fields are unavailable loses usable report data.",
+      "recommendation": "Preserve a security mapping for available REST analysis fields when GraphQL security fields are unavailable.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "When the security section is unavailable, dependent REST analysis fields must not be surfaced as though that section were usable.",
+      "route": null
+    },
+    {
+      "id": "sourcery-4",
+      "source_ids": ["sourcery-pr76-review-6119230418"],
+      "severity": "P3",
+      "description": "A missing REST security-analysis object can still make a sole forbidden GraphQL security section partial.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/76#discussion_r4744468150; src/ghbot/modes/settings.py:229-231 calls the helper that appends a security-analysis error.",
+      "analysis": "The accepted sole-forbidden treatment only suppresses the GraphQL-level error. A missing optional REST security-analysis object immediately reinstates partial status, despite the same expected availability condition.",
+      "recommendation": "Treat absent REST security-analysis data as expected unavailable data when it accompanies a sole forbidden GraphQL security section.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "Duplicate of the section-level policy recorded for sourcery-3: dependent REST security analysis is not meaningful once the security section is unavailable.",
+      "route": null
     }
   ],
   "recommendations": [
@@ -44,6 +116,11 @@
       "source_ids": ["independent-review-2026-12-01-revision-2"],
       "outcome": "APPROVE",
       "rationale": "The accepted correction now preserves a successful result for the sole expected forbidden security section while retaining error handling for all other partial responses."
+    },
+    {
+      "source_ids": ["independent-review-2026-12-01-revision-3"],
+      "outcome": "APPROVE",
+      "rationale": "The accepted unavailable-data distinction is correctly bounded to the recognised disabled vulnerability-alert response."
     }
   ],
   "risks": [],
