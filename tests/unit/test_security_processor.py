@@ -717,6 +717,7 @@ async def test_advanced_security_disabled_metric_is_marked_disabled():
     )
     assert any(
         event.message == "Code Security is not enabled for this repository."
+        and event.severity == "debug"
         for event in monitor.events
     )
     assert result.status == "success"

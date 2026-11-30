@@ -66,6 +66,52 @@ def test_combo_forwards_labels_only_to_issues_mode():
     assert "labels" not in run_combo.await_args.args[2]["security"]
 
 
+def test_combo_forwards_activity_controls_only_to_activity_mode():
+    from ghbot.combo import combo
+
+    modes = (_mode("security"), _mode("activity"), _mode("issues"))
+    report = MagicMock(render=MagicMock(return_value="report\n"))
+    with (
+        patch("ghbot.combo.combinable_modes", return_value=modes),
+        patch("ghbot.combo.run_combo", new=AsyncMock(return_value=report)) as run_combo,
+        patch("ghbot.combo.write_report"),
+    ):
+        result = CliRunner().invoke(
+            combo,
+            [
+                "--since",
+                "2026-11-01T00:00:00Z",
+                "--stale-days",
+                "7",
+                "--depth",
+                "0",
+            ],
+            obj={"cfg": {}},
+        )
+
+    assert result.exit_code == 0
+    options = run_combo.await_args.args[2]
+    assert options["activity"] == {
+        "format": "plain",
+        "since": "2026-11-01T00:00:00Z",
+        "stale_days": 7,
+        "depth": 0,
+    }
+    assert set(options["security"]) == {"format"}
+    assert set(options["issues"]) == {"format", "labels"}
+
+
+def test_combo_rejects_invalid_since_before_running_a_scan():
+    from ghbot.combo import combo
+
+    with patch("ghbot.combo.run_combo", new=AsyncMock()) as run_combo:
+        result = CliRunner().invoke(combo, ["--since", "yesterday"], obj={"cfg": {}})
+
+    assert result.exit_code != 0
+    assert "ISO-8601" in result.output
+    run_combo.assert_not_awaited()
+
+
 def test_combo_rejects_multiple_output_formats():
     from ghbot.combo import combo
 
