@@ -6,12 +6,12 @@ import pytest
 from jsonschema import Draft202012Validator, ValidationError
 from referencing import Registry, Resource
 
+from ghbot.modes.activity import ActivityCollectionReport
 from ghbot.modes.drift import DriftCollectionReport
 from ghbot.modes.issues import IssuesCollectionReport
 from ghbot.modes.security import SecurityCollectionReport
 from ghbot.modes.settings import SettingsCollectionReport
 from ghbot.processor import RepoResult, record_unavailable
-from ghbot.report_style import CombinedCollectionReport, ReportSection
 from ghbot.schemas import current_schema, schema_for_id, schema_ids
 
 
@@ -29,6 +29,7 @@ def _registry() -> Registry:
         "ghbot://schemas/issues/1.0.json",
         "ghbot://schemas/drift/1.0.json",
         "ghbot://schemas/settings/1.0.json",
+        "ghbot://schemas/activity/1.0.json",
     ],
 )
 def test_standalone_schema_rejects_a_document_missing_required_report_fields(schema_id):
@@ -36,69 +37,6 @@ def test_standalone_schema_rejects_a_document_missing_required_report_fields(sch
 
     with pytest.raises(ValidationError):
         Draft202012Validator(schema_for_id(schema_id)).validate(document)
-
-
-def test_combined_schema_rejects_a_document_missing_required_report_sections():
-    document = {"security": {}}
-
-    with pytest.raises(ValidationError):
-        Draft202012Validator(
-            schema_for_id("ghbot://schemas/combined/1.0.json"), registry=_registry()
-        ).validate(document)
-
-
-def test_combined_schema_resolves_nested_schemas_from_the_local_registry():
-    document = CombinedCollectionReport(
-        (
-            ReportSection("security", SecurityCollectionReport()),
-            ReportSection("issues", IssuesCollectionReport()),
-            ReportSection("drift", DriftCollectionReport()),
-        )
-    ).document()
-
-    Draft202012Validator(
-        schema_for_id("ghbot://schemas/combined/1.0.json"), registry=_registry()
-    ).validate(document)
-
-
-def test_combined_schema_rejects_an_invalid_nested_document():
-    document = CombinedCollectionReport(
-        (
-            ReportSection("security", SecurityCollectionReport()),
-            ReportSection("issues", IssuesCollectionReport()),
-            ReportSection("drift", DriftCollectionReport()),
-        )
-    ).document()
-    document["security"]["summary"]["repos_scanned"] = "invalid"
-
-    with pytest.raises(ValidationError):
-        Draft202012Validator(
-            schema_for_id("ghbot://schemas/combined/1.0.json"), registry=_registry()
-        ).validate(document)
-
-
-def test_combined_schema_validates_populated_partial_output():
-    result = RepoResult(owner="acme", repo="api", status="partial")
-    result.results.update(
-        {
-            "dependabot_alerts": None,
-            "code_scanning_alerts": 1,
-            "secret_scanning_alerts": 0,
-            "dependabot_open_pull_requests": None,
-            "dependabot_ready_pull_requests": None,
-        }
-    )
-    document = CombinedCollectionReport(
-        (
-            ReportSection("security", SecurityCollectionReport([result])),
-            ReportSection("issues", IssuesCollectionReport()),
-            ReportSection("drift", DriftCollectionReport()),
-        )
-    ).document()
-
-    Draft202012Validator(
-        schema_for_id("ghbot://schemas/combined/1.0.json"), registry=_registry()
-    ).validate(document)
 
 
 @pytest.mark.parametrize("schema_id", schema_ids())
@@ -113,6 +51,7 @@ def test_packaged_schema_is_a_valid_draft_2020_12_schema(schema_id):
         ("issues", IssuesCollectionReport().document()),
         ("drift", DriftCollectionReport().document()),
         ("settings", SettingsCollectionReport().document()),
+        ("activity", ActivityCollectionReport().document()),
     ],
 )
 def test_standalone_schemas_allow_additive_top_level_properties(report, document):
@@ -126,6 +65,7 @@ def test_json_rendering_preserves_collection_document_shape():
         IssuesCollectionReport(),
         DriftCollectionReport(),
         SettingsCollectionReport(),
+        ActivityCollectionReport(),
     )
 
     for collection in collections:
@@ -139,10 +79,41 @@ def test_json_rendering_preserves_collection_document_shape():
         ("issues", IssuesCollectionReport().document()),
         ("drift", DriftCollectionReport().document()),
         ("settings", SettingsCollectionReport().document()),
+        ("activity", ActivityCollectionReport().document()),
     ],
 )
 def test_current_schema_validates_real_empty_collection_output(report, document):
     Draft202012Validator(current_schema(report)).validate(document)
+
+
+def test_activity_schema_requires_the_stable_repository_metrics():
+    document = ActivityCollectionReport(
+        [RepoResult(owner="acme", repo="api")]
+    ).document()
+    document["repositories"][0].pop("workflow")
+
+    with pytest.raises(ValidationError):
+        Draft202012Validator(current_schema("activity")).validate(document)
+
+
+def test_activity_schema_requires_workflow_outcome_counts_and_failure_groups():
+    result = RepoResult(owner="acme", repo="api")
+    result.results["workflow"] = {
+        "latest_conclusion": "success",
+        "latest_attempt": None,
+        "success_rate": 1.0,
+        "success_count": 1,
+        "failure_count": 0,
+        "activity_success_count": 1,
+        "last_success_at": "2026-11-28T00:00:00Z",
+        "last_failure_at": None,
+        "failure_workflows": [],
+    }
+    document = ActivityCollectionReport([result]).document()
+    document["repositories"][0]["workflow"].pop("failure_workflows")
+
+    with pytest.raises(ValidationError):
+        Draft202012Validator(current_schema("activity")).validate(document)
 
 
 def test_security_schema_validates_a_real_current_collection_output():

@@ -147,20 +147,33 @@ uvx ghbot --owner acme settings [--plain | --json] [--output FILE]
 | `--output FILE` | Write the report to a file instead of stdout |
 
 Settings is intentionally standalone: it has no table format and is not included in `combo`.
+
+### `activity` — repository maintenance activity
+
+Reports commit and release recency, contributors, pull-request and issue lifecycles, Dependabot
+maintenance signals, and bounded workflow health. `--since` and `--stale-days` default to 30 days.
+Dependabot abandonment detection searches to `--depth 100` by default; `--depth 0` is unlimited.
+
+```console
+uvx ghbot --owner acme activity [--plain | --table | --json] [--since TIMESTAMP] [--stale-days DAYS] [--depth N] [--output FILE]
+```
 Unavailable sections remain `null` in JSON with established availability metadata, while empty
 lists indicate that the corresponding accessible setting has no entries.
 
 ### `combo` — combined repository posture
 
 Runs every built-in mode with a report `combine_key` in one repository-discovery pass. Today this
-combines `security`, `issues`, and `drift`, in that order; `info` is intentionally excluded because
+combines `security`, `issues`, `drift`, and `activity`, in that order; `info` is intentionally excluded because
 it has no collection report or `combine_key`. Plain and table output contain labelled sections for
 each mode. JSON nests each standalone report schema under its mode name, for example
-`{"security": {...}, "issues": {...}, "drift": {...}}`.
+`{"security": {...}, "issues": {...}, "drift": {...}, "activity": {...}}`.
 
 ```bash
-uvx ghbot --owner acme combo [--plain | --table | --json] [--labels] [--output FILE]
+uvx ghbot --owner acme combo [--plain | --table | --json] [--labels] [--since TIMESTAMP] [--stale-days DAYS] [--depth N] [--output FILE]
 ```
+
+`--since`, `--stale-days`, and `--depth` apply only to the activity section; omitted values use
+that report's defaults.
 
 | Option | Meaning |
 |---|---|
@@ -182,7 +195,7 @@ The versioned schema resources have `$id` values. Reports themselves retain thei
 shapes; `$id` is not added to a report instance. The initial resource identifiers are
 `ghbot://schemas/security/1.0.json`, `ghbot://schemas/issues/1.0.json`,
 `ghbot://schemas/drift/1.0.json`, `ghbot://schemas/settings/1.0.json`, and
-`ghbot://schemas/combined/1.0.json`.
+`ghbot://schemas/activity/1.0.json`.
 
 Retrieve one installed schema from the command line by report identity or exact canonical ID:
 
@@ -206,9 +219,9 @@ issues_schema = current_schema("issues")
 schema = schema_for_id("ghbot://schemas/issues/1.0.json")
 ```
 
-The combined schema uses local references to the standalone resources. Preload every packaged
-resource into your validator's local registry; `ghbot` does not dereference `ghbot:` IDs over the
-network:
+Combined output is dynamic composition. Validate each keyed section against its standalone schema.
+Preload packaged resources into your validator's local registry; `ghbot` does not dereference
+`ghbot:` IDs over the network:
 
 ```python
 from referencing import Registry, Resource

@@ -1,0 +1,386 @@
+{
+  "$schema": "specle://schemas/findings/1.0",
+  "question": "Does the activity processor meet its reporting, resilience, and data-handling contract?",
+  "scope": "add-activity-processor",
+  "status": "complete",
+  "sources": [
+    {
+      "id": "local-review-2026-11-29",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-activity-verified"
+    },
+    {
+      "id": "review-code-2026-11-29",
+      "system": "local",
+      "kind": "code-review",
+      "revision": "working-tree-activity-review"
+    },
+    {
+      "id": "local-review-2026-11-29-followup",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-activity-followup"
+    },
+    {
+      "id": "delegated-review-2026-11-29",
+      "system": "local",
+      "kind": "delegated-code-review",
+      "revision": "9611f68a2cecf7cdebdd2a0cd569f4b062de4030"
+    },
+    {
+      "id": "delegated-followup-review-2026-11-29",
+      "system": "local",
+      "kind": "delegated-code-review",
+      "revision": "working-tree-activity-corrections"
+    },
+    {
+      "id": "runtime-plain-output-2026-11-29",
+      "system": "user",
+      "kind": "runtime-observation",
+      "revision": "working-tree-activity-plain-output"
+    },
+    {
+      "id": "delegated-rendering-review-2026-11-30",
+      "system": "local",
+      "kind": "delegated-code-review",
+      "revision": "working-tree-activity-plain-rendering"
+    },
+    {
+      "id": "user-workflow-semantics-2026-11-30",
+      "system": "user",
+      "kind": "runtime-observation",
+      "revision": "working-tree-activity-workflow-semantics"
+    },
+    {
+      "id": "delegated-workflow-review-2026-11-30",
+      "system": "local",
+      "kind": "delegated-code-review",
+      "revision": "working-tree-activity-workflow-semantics"
+    },
+    {
+      "id": "user-workflow-presentation-2026-11-30",
+      "system": "user",
+      "kind": "runtime-observation",
+      "revision": "working-tree-activity-workflow-presentation"
+    },
+    {
+      "id": "delegated-workflow-presentation-review-2026-11-30",
+      "system": "local",
+      "kind": "delegated-code-review",
+      "revision": "working-tree-activity-workflow-presentation"
+    },
+    {
+      "id": "user-table-header-2026-11-30",
+      "system": "user",
+      "kind": "runtime-observation",
+      "revision": "working-tree-activity-table-header"
+    },
+    {
+      "id": "user-combo-options-2026-11-30",
+      "system": "user",
+      "kind": "runtime-observation",
+      "revision": "working-tree-activity-combo-options"
+    },
+    {
+      "id": "delegated-final-review-2026-11-30",
+      "system": "local",
+      "kind": "delegated-code-review",
+      "revision": "working-tree-activity-final"
+    }
+  ],
+  "findings": [
+    {
+      "id": "final-review-combined-schema-1",
+      "source_ids": ["final-review-combined-schema-2026-11-30"],
+      "severity": "P2",
+      "description": "Removing the published combined schema breaks consumers of the public schema registry.",
+      "evidence": "src/ghbot/schemas/__init__.py:17-24; src/ghbot/schemas/combined/1.0.json",
+      "analysis": "current_schema('combined') and the canonical combined 1.0 ID were public and documented. Deleting either makes installed consumer validation fail immediately.",
+      "recommendation": "Retain combined 1.0 as a legacy schema while documenting standalone keyed-section validation for dynamic future output.",
+      "state": "decided", "decision": "decline",
+      "rationale": "The envelope was never intentionally published as a compatibility contract; retaining it would constrain dynamic combo composition.",
+      "route": null
+    },
+    {
+      "id": "delegated-final-review-1",
+      "source_ids": ["delegated-final-review-2026-11-30"],
+      "severity": "P2",
+      "description": "combo --since bypasses the activity command's ISO-8601 validation.",
+      "evidence": "src/ghbot/combo.py:22-24",
+      "analysis": "Malformed values reach asynchronous processor construction instead of producing a Click usage error before scanning.",
+      "recommendation": "Reuse activity's --since validator/callback and test invalid combo input.",
+      "state": "decided", "decision": "accept",
+      "rationale": "Combo must reject malformed cutoff input before scanning, using the same shared validation path.",
+      "route": "revise",
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-activity-processor", "outcome": "The change now requires shared pre-scan combo validation."}
+    },
+    {
+      "id": "delegated-final-review-2",
+      "source_ids": ["delegated-final-review-2026-11-30"],
+      "severity": "P2",
+      "description": "The existing combined 1.0 schema contract is changed incompatibly.",
+      "evidence": "src/ghbot/schemas/combined/1.0.json:3-10",
+      "analysis": "Requiring activity makes older valid combined 1.0 documents invalid.",
+      "recommendation": "Publish a new combined major schema, retain 1.0 unchanged, and make the new schema current.",
+      "state": "decided", "decision": "vary",
+      "rationale": "Combined output is dynamic composition, not a stable standalone report contract; consumers should validate each keyed section against its standalone schema.",
+      "route": "revise",
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-activity-processor", "outcome": "The change now removes the combined envelope schema in favour of standalone section schemas."}
+    },
+    {
+      "id": "review-code-1",
+      "source_ids": ["review-code-2026-11-29"],
+      "severity": "P2",
+      "description": "Default plain activity output omits collected release, pull-request, issue, Dependabot-abandonment, and detailed workflow metrics.",
+      "evidence": "src/ghbot/modes/activity.py:928-946",
+      "analysis": "The default report renders only a small subset of the activity document. Users who do not select JSON cannot see several required report metrics, including latest release and merged PR, lifecycle totals, issue backlog, abandonment notice, and workflow success/failure detail.",
+      "recommendation": "Render all collected activity groups in the plain repository block, preserving established unavailable-value display.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Default plain output must expose the activity metrics it collects.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "Plain output now renders every collected activity group."
+      }
+    },
+    {
+      "id": "delegated-review-1",
+      "source_ids": ["delegated-review-2026-11-29"],
+      "severity": "P2",
+      "description": "The activity pull-request query omits explicit all-state selection.",
+      "evidence": "src/ghbot/modes/activity.py:75",
+      "analysis": "GitHub's pullRequests connection defaults to open state. The report therefore misses historical merged and closed pull requests, causing incorrect all-time totals, latest merged PR, Dependabot merged/ignored values, and abandonment candidates.",
+      "recommendation": "Request OPEN, CLOSED, and MERGED states explicitly and cover the query contract.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "All-time pull-request and Dependabot activity requires every lifecycle state.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "The pull-request query now explicitly requests open, closed, and merged states."
+      }
+    },
+    {
+      "id": "delegated-review-2",
+      "source_ids": ["delegated-review-2026-11-29"],
+      "severity": "P2",
+      "description": "The reported all-time opened issue count uses only the open-issue total.",
+      "evidence": "src/ghbot/modes/activity.py:53-56,392-397",
+      "analysis": "When closed issues exist, assigning openIssues.totalCount to both opened and open_count understates the all-time opened total.",
+      "recommendation": "Derive opened from open plus closed totals while preserving open_count as the open total, with coverage for both values.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "The activity report must distinguish lifetime issue volume from the current open backlog.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "Lifetime issues opened now sums open and closed totals while retaining the open backlog count."
+      }
+    },
+    {
+      "id": "review-code-2",
+      "source_ids": ["review-code-2026-11-29"],
+      "severity": "P3",
+      "description": "The activity schema leaves all activity metrics optional and most nested values unconstrained.",
+      "evidence": "src/ghbot/schemas/activity/1.0.json:38-57",
+      "analysis": "A document containing only repository identity validates as activity schema 1.0, so consumers cannot use the schema to detect omitted or mistyped report fields.",
+      "recommendation": "Require the stable activity report keys and define their nullable nested object shapes.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "The published activity schema should validate the stable report contract rather than only repository identity.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "The activity schema now requires and types stable report fields."
+      }
+    },
+    {
+      "id": "runtime-plain-output-1",
+      "source_ids": ["runtime-plain-output-2026-11-29"],
+      "severity": "P3",
+      "description": "Plain activity output renders nested workflow and Dependabot metric mappings as Python dictionary literals.",
+      "evidence": "src/ghbot/modes/activity.py:950-952",
+      "analysis": "The generic scalar display helper stringifies nested mappings, exposing JSON-like implementation structures instead of a readable plain-text report.",
+      "recommendation": "Add dedicated plain-text formatters for nested workflow and Dependabot metrics, including a concise failed-workflow summary.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Explicit resolve instruction accepts the observed plain-output defect.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "The activity design and rendering task now require dedicated human-readable nested metric formatters."
+      }
+    },
+    {
+      "id": "user-workflow-semantics-1",
+      "source_ids": ["user-workflow-semantics-2026-11-30"],
+      "severity": "P2",
+      "description": "Workflow health conflates skipped and other non-failure conclusions with failures and does not identify the activity-window boundary.",
+      "evidence": "src/ghbot/modes/activity.py:839-844,1046-1085",
+      "analysis": "The rate and failure list use every non-success conclusion, so skipped and cancelled runs lower the reported rate and appear as failures. The single-line plain rendering also omits the window-start timestamp.",
+      "recommendation": "Use only success and failure conclusions for the rate, list only failure outcomes since the explicit window start, and render workflow health as an indented block.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User confirmed the exact success/failure-only semantics and plain-output structure.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "Requirements, design, and workflow collection/rendering tasks now specify success/failure-only semantics and an explicit window boundary."
+      }
+    },
+    {
+      "id": "user-workflow-presentation-1",
+      "source_ids": ["user-workflow-presentation-2026-11-30"],
+      "severity": "P3",
+      "description": "Workflow health remains too compressed in plain output, while the table shows only a latest conclusion instead of explicit health recency and rate.",
+      "evidence": "src/ghbot/modes/activity.py:952,961-990,1052-1104",
+      "analysis": "A single-line workflow summary obscures the success/failure structure. The table retains important contributor, pull-request, and Dependabot columns but does not show the success rate or last successful and failed workflow runs.",
+      "recommendation": "Render nested Success and conditional Failures blocks in plain output, grouping failures by workflow. Retain the operational table columns and replace Workflow with Success rate, Last success, and Last failure.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User accepted the structured plain rendering and expanded operational table layout.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "The requirements, design, and workflow collection, rendering, and schema tasks now specify structured plain output and explicit workflow-health table columns."
+      }
+    },
+    {
+      "id": "delegated-workflow-presentation-1",
+      "source_ids": ["delegated-workflow-presentation-review-2026-11-30"],
+      "severity": "P3",
+      "description": "The activity-period failure rate divides activity-period failures by all eligible runs in the last 20.",
+      "evidence": "src/ghbot/modes/activity.py:1105-1122",
+      "analysis": "Failure count and groups use the selected activity period, but the denominator uses the full 20-run sample. That mixes periods and can understate recent failure incidence.",
+      "recommendation": "Use activity-period eligible runs as the failure-rate denominator, or label the value as a 20-run rate.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User accepted the activity-period denominator so the Failure rate is internally consistent.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "The workflow tasks now require an activity-period rate denominator."
+      }
+    },
+    {
+      "id": "user-table-header-1",
+      "source_ids": ["user-table-header-2026-11-30"],
+      "severity": "P4",
+      "description": "The table header `Default commit` labels a timestamp rather than a commit object or count.",
+      "evidence": "src/ghbot/modes/activity.py:978-1000",
+      "analysis": "The column renders `default_branch_last_commit_at`, so its abbreviated label is misleading.",
+      "recommendation": "Rename the column to `Last default commit`.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User confirmed this is a small clarity correction.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "The rendering task now requires the clearer default-branch timestamp header."
+      }
+    },
+    {
+      "id": "user-combo-options-1",
+      "source_ids": ["user-combo-options-2026-11-30"],
+      "severity": "P3",
+      "description": "Combo cannot accept or forward activity controls such as --since, --stale-days, or --depth.",
+      "evidence": "src/ghbot/combo.py:49-55",
+      "analysis": "Activity is combinable but receives only the output format, silently falling back to its defaults. A caller cannot select the activity period or other documented activity behaviour in combined output.",
+      "recommendation": "Expose and route applicable activity controls through combo, preserving mode-specific defaults when omitted.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Combo callers need to control the activity report rather than silently receiving defaults.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-activity-processor",
+        "outcome": "The requirements, design, and combo tasks now require activity-control forwarding."
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "source_ids": ["local-review-2026-11-29"],
+      "outcome": "SUPERSEDED",
+      "rationale": "A later independent code review identified output and schema-contract gaps requiring triage."
+    },
+    {
+      "source_ids": ["local-review-2026-11-29-followup"],
+      "outcome": "APPROVE",
+      "rationale": "The accepted report-completeness and schema-contract corrections are present and the verification gates pass."
+    },
+    {
+      "source_ids": ["local-review-2026-11-29-followup"],
+      "outcome": "SUPERSEDED",
+      "rationale": "A later delegated review found correctness issues requiring triage."
+    },
+    {
+      "source_ids": ["delegated-followup-review-2026-11-29"],
+      "outcome": "APPROVE",
+      "rationale": "Independent follow-up found no actionable issues in the corrected pull-request state and all-time issue-total contracts."
+    },
+    {
+      "source_ids": ["runtime-plain-output-2026-11-29"],
+      "outcome": "ACCEPT",
+      "rationale": "The user explicitly requested resolution of the observed plain-output defect."
+    },
+    {
+      "source_ids": ["delegated-rendering-review-2026-11-30"],
+      "outcome": "APPROVE",
+      "rationale": "Independent review found no actionable issues in the dedicated plain-text nested metric renderers."
+    },
+    {
+      "source_ids": ["user-workflow-semantics-2026-11-30"],
+      "outcome": "ACCEPT",
+      "rationale": "The user confirmed the proposed success/failure-only workflow semantics."
+    },
+    {
+      "source_ids": ["delegated-workflow-review-2026-11-30"],
+      "outcome": "APPROVE",
+      "rationale": "Independent review found no actionable issues in the workflow outcome semantics, schema contract, or plain rendering."
+    },
+    {
+      "source_ids": ["user-workflow-presentation-2026-11-30"],
+      "outcome": "ACCEPT",
+      "rationale": "The user accepted the proposed structured plain and expanded table workflow reporting."
+    },
+    {
+      "source_ids": ["delegated-workflow-presentation-review-2026-11-30"],
+      "outcome": "REQUEST_CHANGES",
+      "rationale": "Independent review identified a workflow failure-rate period mismatch requiring triage."
+    }
+  ],
+  "risks": [],
+  "outcome_change": null
+}

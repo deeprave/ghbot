@@ -12,6 +12,7 @@ def test_discover_modes_returns_all_builtins_in_canonical_order():
     modes = discover_modes()
 
     assert [mode.name for mode in modes] == [
+        "activity",
         "drift",
         "info",
         "issues",
@@ -19,6 +20,7 @@ def test_discover_modes_returns_all_builtins_in_canonical_order():
         "settings",
     ]
     assert [mode.command.name for mode in modes] == [
+        "activity",
         "drift",
         "info",
         "issues",
@@ -32,8 +34,8 @@ def test_combinable_modes_excludes_unkeyed_info_in_combine_key_order():
 
     modes = combinable_modes()
 
-    assert [mode.name for mode in modes] == ["security", "issues", "drift"]
-    assert [mode.combine_key for mode in modes] == ["010", "020", "030"]
+    assert [mode.name for mode in modes] == ["security", "issues", "drift", "activity"]
+    assert [mode.combine_key for mode in modes] == ["010", "020", "030", "040"]
     assert all(isinstance(mode, ReportableModeDefinition) for mode in modes)
 
 

@@ -17,15 +17,18 @@ recency, contributor, Dependabot, and workflow-health metrics in plain, table, a
   pull-request, and contributor metrics.
 - Pull-request and issue lifecycle totals, open-backlog age, and stale-pull-request metrics.
 - Dependabot open, merged, ignored, and abandonment-notice signals.
-- Bounded workflow recency, conclusion, retry, success-rate, and failure-window metrics.
-- `--since` activity window, defaulting to 30 days; `--stale-days`, defaulting to 30.
+- Bounded workflow recency, conclusion, retry, success-rate, and grouped failure metrics.
+- `--since` activity window, defaulting to 30 days; `--stale-days`, defaulting to 30; and
+  `--depth` for Dependabot abandonment search, defaulting to 100 (`0` is unlimited).
 - Mode discovery, `combo` composition, packaged JSON schema, and documentation.
+- Activity controls (`--since`, `--stale-days`, and `--depth`) forwarded by `combo`.
 
 ## Boundaries
 
 - Activity is distinct from release-relative drift, issue posture, and security posture.
 - Commit totals apply only to the default branch.
-- Workflow and Dependabot comment retrieval is bounded and never includes logs, secrets, or
+- Workflow retrieval is bounded, while Dependabot comment search defaults to a bounded depth and
+  may be made unlimited only with explicit `--depth 0`; neither includes logs, secrets, or
   unrelated comment text.
 - No GitHub mutation or compliance judgement.
 
@@ -33,7 +36,8 @@ recency, contributor, Dependabot, and workflow-health metrics in plain, table, a
 
 - A 30-day default activity window is useful for routine scans; 60- and 90-day views are obtained
   by supplying a corresponding `--since` timestamp.
-- Workflow success rate over 20 completed runs provides a stable bounded health signal.
+- Workflow success rate uses only `success` and `failure` conclusions within the 20 most recent
+  completed runs; skipped, cancelled, and other conclusions do not affect it.
 
 ## Verification
 

@@ -16,10 +16,13 @@ with security posture or changes since the most recent release.
 - **Ignored Dependabot pull request**: A Dependabot pull request closed without merge.
 - **Dependabot abandonment notice**: A comment by Dependabot indicating that it has stopped
   monitoring a repository because it is inactive or otherwise unsupported.
+- **Dependabot search depth**: The maximum number of most-recent Dependabot pull requests and
+  newest comments per pull request considered while looking for an abandonment notice. It defaults
+  to 100; zero means unlimited.
 - **Stale pull request**: An open pull request with no update for more than the configured stale
   threshold, which defaults to 30 days.
-- **Workflow success rate**: The proportion of successful completed runs among the most recent 20
-  completed runs in the repository.
+- **Workflow success rate**: The proportion of `success` conclusions among the `success` and
+  `failure` conclusions in the most recent 20 completed runs. All other conclusions are excluded.
 
 ## Requirements
 
@@ -37,8 +40,12 @@ from release drift and configuration posture.
 3. THE mode SHALL accept `--since` as an ISO-8601 timestamp for period-bound activity data and
    default its activity window to 30 days before the scan when omitted.
 4. THE mode SHALL be reportable and participate in `combo` using the established discovered-mode
-   contract.
+   contract. `combo` SHALL accept and forward activity's `--since`, `--stale-days`, and `--depth`
+   controls.
 5. THE JSON report SHALL have a packaged versioned schema available through `ghbot --schema`.
+6. THE mode SHALL accept `--depth` as a non-negative integer controlling Dependabot abandonment
+   search depth; it SHALL default to 100, and zero SHALL request an unlimited search.
+7. `combo --since` SHALL apply the same pre-scan validation as `activity --since`.
 
 ### Requirement 2: Report repository change and contributor activity
 
@@ -90,11 +97,17 @@ retrieving unbounded workflow history.
 
 #### Acceptance Criteria
 
-1. THE report SHALL include the most recent workflow run conclusion and, when that run failed,
+1. THE report SHALL include the most recent workflow run conclusion and, when that run has a
+   `failure` conclusion,
    its attempt number.
-2. THE report SHALL calculate workflow success rate from the most recent 20 completed runs.
+2. THE report SHALL calculate workflow success rate from `success` and `failure` conclusions in
+   the most recent 20 completed runs, excluding every other conclusion.
 3. THE report SHALL include the timestamp of the most recent successful workflow run.
-4. THE report SHALL list or summarise failed workflow runs within the activity window.
+4. THE report SHALL summarise only `failure`-conclusion workflow runs in the activity period,
+   including their count, latest timestamp, and a breakdown by workflow name.
+5. THE plain report SHALL present workflow Success and, when present, Failures as separate indented
+   blocks. The table report SHALL retain its operational metrics and include success rate, last
+   success, and last failure columns.
 
 ### Requirement 6: Preserve resilient reporting semantics
 
@@ -116,6 +129,9 @@ data rather than making the whole report misleading.
 - Commit counts are limited to the default branch; they are not repository-wide object counts.
 - Workflow history is bounded to 20 completed runs, and no workflow logs or job output is fetched.
 - Dependabot detection uses metadata and only recognised abandonment-notice text; it does not
-  retain unrelated comment content.
+  retain unrelated comment content. Its default search is bounded by `--depth`; an explicit depth
+  of zero permits an unlimited search.
 - The report is read-only and does not trigger, rerun, close, merge, or otherwise alter GitHub
   resources.
+- Combined JSON is dynamic composition; consumers validate each keyed section using its standalone
+  schema rather than a combined envelope schema.
