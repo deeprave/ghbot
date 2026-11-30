@@ -687,6 +687,8 @@ async def test_advanced_security_disabled_metric_is_marked_disabled():
         result = await processor.run()
 
     assert result.results["code_scanning_alerts"] is None
+    assert "code_scanning_alerts_by_security_severity" not in result.results
+    assert "code_scanning_alerts_by_rule_severity" not in result.results
     assert result.unavailable["code_scanning_alerts"].reason == "disabled"
     assert (
         result.unavailable["code_scanning_alerts"].message
@@ -732,8 +734,8 @@ async def test_dependabot_alerts_disabled_metric_is_marked_disabled():
         if "dependabot" in url:
 
             async def _fail():
-                raise GitHubForbiddenError(
-                    "Dependabot alerts are disabled for this repository"
+                raise GitHubNotFoundError(
+                    "Advanced Security must be enabled for this repository"
                 )
                 yield
 
@@ -745,7 +747,8 @@ async def test_dependabot_alerts_disabled_metric_is_marked_disabled():
     with patch("ghbot.modes.security.github_api_call", _passthrough):
         result = await processor.run()
 
-    assert result.results["dependabot_alerts"] is None
+    assert "dependabot_alerts" not in result.results
+    assert "dependabot_alerts_by_severity" not in result.results
     assert result.unavailable["dependabot_alerts"].reason == "disabled"
     assert result.status == "success"
     assert result.errors == []

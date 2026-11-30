@@ -217,6 +217,12 @@ class SettingsRepoProcessor:
         )
 
     async def _fetch_security_analysis(self, result: RepoResult) -> None:
+        security_unavailable = result.unavailable.get("security")
+        if (
+            security_unavailable is not None
+            and security_unavailable.reason == "forbidden"
+        ):
+            return
         try:
             async with github_api_call(self._gh):
                 data = await self._gh.getitem(
