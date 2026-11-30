@@ -1,6 +1,6 @@
 [project]
 name = "ghbot"
-version = "1.1.1"
+version = "1.1.2"
 description = "Autofix for github"
 readme = "README.md"
 authors = [
