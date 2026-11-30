@@ -2,11 +2,22 @@
 
 All notable changes to ghbot are documented in this file.
 
-## [1.0.1] - 2026-11-27
+## [1.1.0] - 2026-11-30
 
 ### Fixed
 
 - Corrected Dependabot pull-request classification when GitHub reports the author as `dependabot`.
+- Clarified unavailable security and scanning feature messages.
+
+### Added
+
+- Added the `settings` report for consequential repository configuration and safe Actions inventory.
+- Added the `activity` report for repository maintenance, backlog, Dependabot, and workflow health.
+
+### Changed
+
+- Moved schema discovery to the top-level `--schema` option.
+- Combo JSON now uses each report section's standalone schema rather than a combined envelope schema.
 
 ## [1.0.0] - 2026-11-26
 
