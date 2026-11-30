@@ -747,7 +747,7 @@ async def test_dependabot_alerts_disabled_metric_is_marked_disabled():
     with patch("ghbot.modes.security.github_api_call", _passthrough):
         result = await processor.run()
 
-    assert "dependabot_alerts" not in result.results
+    assert result.results["dependabot_alerts"] is None
     assert "dependabot_alerts_by_severity" not in result.results
     assert result.unavailable["dependabot_alerts"].reason == "disabled"
     assert result.status == "success"

@@ -305,6 +305,7 @@ class SecurityRepoProcessor:
         if not (message := _security_feature_not_enabled_message(key, error)):
             return False
         await self._monitor.send_event(FeedbackEvent("fetch", "debug", message))
+        result.results[key] = None
         record_unavailable(result, key, reason="disabled", error=error)
         return True
 
