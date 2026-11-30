@@ -1,0 +1,51 @@
+{
+  "$schema": "specle://schemas/findings/1.0",
+  "question": "Does the feature-availability logging bugfix preserve error semantics while lowering expected feature gates?",
+  "scope": "lower-feature-availability-logging",
+  "status": "complete",
+  "sources": [
+    {
+      "id": "independent-review-2026-12-01",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "8d682e89c56e89a5239a31434c04f4b26f2e26aa23cc3e3130fe332b14e2f713"
+    },
+    {
+      "id": "independent-review-2026-12-01-revision-2",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "c6ace3867cf3a6b52ae4675e6eddd55d04f7f06661779024b924585cdfde899e"
+    }
+  ],
+  "findings": [
+    {
+      "id": "independent-1",
+      "source_ids": ["independent-review-2026-12-01"],
+      "severity": "P3",
+      "description": "A forbidden partial security section still makes the settings result partial.",
+      "evidence": "src/ghbot/modes/settings.py:367 unconditionally records a partial GraphQL error after logging an expected forbidden security section at debug level.",
+      "analysis": "The bugfix contract says expected feature gates are unavailable data, not a failed repository result. When forbidden security is the only affected section, the result should remain successful; other partial failures must retain the existing error path.",
+      "recommendation": "Suppress the partial-error entry only when forbidden security is the sole affected section, and cover the successful result explicitly.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Keep expected forbidden security data from making the repository result partial. The owner explicitly declined logging-only test coverage for this small change.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "lower-feature-availability-logging",
+        "outcome": "A sole forbidden settings security section remains unavailable debug-level data without making the repository result partial; all other partial responses retain their error path."
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "source_ids": ["independent-review-2026-12-01-revision-2"],
+      "outcome": "APPROVE",
+      "rationale": "The accepted correction now preserves a successful result for the sole expected forbidden security section while retaining error handling for all other partial responses."
+    }
+  ],
+  "risks": [],
+  "outcome_change": null
+}
