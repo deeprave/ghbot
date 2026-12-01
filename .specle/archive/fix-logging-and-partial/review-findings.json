@@ -1,0 +1,135 @@
+{
+  "$schema": "specle://schemas/findings/1.0",
+  "question": "Does disabled security-feature handling omit dependent metrics without weakening genuine API-failure reporting?",
+  "scope": "fix-logging-and-partial",
+  "status": "complete",
+  "sources": [
+    {
+      "id": "independent-review-2026-12-01",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "a13728b717a4d4611dd05e5b4b0ecbda24e03433a3a16c514da531c55b8206c7"
+    },
+    {
+      "id": "user-clarification-2026-12-01",
+      "system": "user",
+      "kind": "requirement-clarification",
+      "revision": "working-tree"
+    },
+    {
+      "id": "independent-review-2026-12-01-revision-2",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "4cc373e5611f70818c33eddfe0f852d25b5c0dadd10fec09d3fff5f8319b3a56"
+    },
+    {
+      "id": "sourcery-pr77-review-6122557705",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/77",
+      "revision": "f1167f586aa3f44bf021b8def86d8b9d5e73b87f"
+    },
+    {
+      "id": "independent-review-2026-12-01-revision-3",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "44800c6c5f91d82c67ee165563dde66bda4f7df886d85ebdc689dc4f561eaf8f"
+    }
+  ],
+  "findings": [
+    {
+      "id": "independent-1",
+      "source_ids": ["independent-review-2026-12-01"],
+      "severity": "P3",
+      "description": "Known disabled Dependabot alerts returned as not-found are classified as inaccessible.",
+      "evidence": "src/ghbot/modes/security.py:166-174 handles every GitHubNotFoundError before it consults the feature-gate recogniser, even though that recogniser accepts not-found errors.",
+      "analysis": "A recognised disabled-feature message should be reported as debug-level disabled availability regardless of whether GitHub carries it in a forbidden or not-found exception. The current order makes the not-found form inconsistent with the code-scanning path.",
+      "recommendation": "Check the feature-gate recogniser before generic Dependabot not-found handling.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "A recognised disabled-feature gate must be classified consistently whether GitHub returns forbidden or not-found.",
+      "route": "bugfix",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "bugfix",
+        "execution": "execute",
+        "resulting_change": "fix-logging-and-partial",
+        "outcome": "Recognised not-found Dependabot feature gates now classify as disabled before generic inaccessible handling."
+      }
+    },
+    {
+      "id": "user-1",
+      "source_ids": ["user-clarification-2026-12-01"],
+      "severity": "P3",
+      "description": "Dependent REST security analysis must not restore partial status after GraphQL establishes disabled settings security.",
+      "evidence": "User clarification: settings-mode REST fallback should follow GraphQL disabled-feature handling.",
+      "analysis": "The REST security-analysis lookup is dependent on the GraphQL security section. Once that section is explicitly forbidden, querying the fallback can only reintroduce unavailable data and an erroneous partial result.",
+      "recommendation": "Skip the REST security-analysis fallback when security is unavailable because GraphQL reported forbidden.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Disabled settings security is expected unavailable data; dependent REST analysis must not reintroduce partial status.",
+      "route": "bugfix",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "bugfix",
+        "execution": "execute",
+        "resulting_change": "fix-logging-and-partial",
+        "outcome": "A GraphQL-forbidden settings security section now skips dependent REST security analysis."
+      }
+    },
+    {
+      "id": "sourcery-1",
+      "source_ids": ["sourcery-pr77-review-6122557705"],
+      "severity": "P3",
+      "description": "Settings REST analysis can still run when the GraphQL security section is unavailable for a non-forbidden reason.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/77#discussion_r4747118714; src/ghbot/modes/settings.py:220-225 skips the fallback only for forbidden availability.",
+      "analysis": "The user clarified that REST security analysis is dependent on the settings security section and is not meaningful once that section is unavailable. Restricting the skip to forbidden leaves inconsistent values or errors for other unavailable causes.",
+      "recommendation": "Skip REST security analysis whenever the settings security section is marked unavailable.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "REST security analysis is dependent on the settings security section and must be skipped whenever that section is unavailable.",
+      "route": "bugfix",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "bugfix",
+        "execution": "execute",
+        "resulting_change": "fix-logging-and-partial",
+        "outcome": "Settings now skips dependent REST security analysis whenever GraphQL marked the security section unavailable."
+      }
+    },
+    {
+      "id": "sourcery-2",
+      "source_ids": ["sourcery-pr77-review-6122557705"],
+      "severity": "P3",
+      "description": "Disabled feature gates have inconsistent internal result shapes for forbidden and not-found responses.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/77#discussion_r4747118735; generic API errors set the primary metric to null while recognised not-found gates return without setting it.",
+      "analysis": "Both paths render through unavailable metadata, but direct consumers of RepoResult can observe different key presence for the same disabled feature.",
+      "recommendation": "Normalise recognised disabled gates to one result shape and verify both exception forms.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Equivalent disabled-feature gates must expose the same unavailable representation regardless of GitHub exception type.",
+      "route": "bugfix",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "bugfix",
+        "execution": "execute",
+        "resulting_change": "fix-logging-and-partial",
+        "outcome": "Recognised disabled feature gates now consistently expose their primary metric as null."
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "source_ids": ["independent-review-2026-12-01-revision-2"],
+      "outcome": "APPROVE",
+      "rationale": "Recognised disabled feature gates now remain unavailable data without exposing derived metrics or restoring partial status through dependent settings lookup."
+    },
+    {
+      "source_ids": ["independent-review-2026-12-01-revision-3"],
+      "outcome": "APPROVE",
+      "rationale": "The accepted PR findings are resolved: all unavailable settings security sections suppress their dependent REST lookup, and recognised disabled security metrics have a consistent null representation."
+    }
+  ],
+  "risks": [],
+  "outcome_change": null
+}

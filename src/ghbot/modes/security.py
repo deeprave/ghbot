@@ -164,6 +164,10 @@ class SecurityRepoProcessor:
             result.results["dependabot_alerts"] = count
             result.results["dependabot_alerts_by_severity"] = breakdown
         except GitHubNotFoundError as error:
+            if await self._record_feature_not_enabled(
+                result, "dependabot_alerts", error
+            ):
+                return
             await self._defer_event(
                 FeedbackEvent("fetch", "debug", "dependabot alerts not accessible")
             )
@@ -177,9 +181,10 @@ class SecurityRepoProcessor:
         except GitHubApiError as error:
             result.results["dependabot_alerts"] = None
             result.results["dependabot_alerts_by_severity"] = None
-            await self._record_alert_error(
+            if await self._record_alert_error(
                 result, "dependabot_alerts", "dependabot alerts", error
-            )
+            ):
+                result.results.pop("dependabot_alerts_by_severity", None)
 
     async def _fetch_code_scanning_alerts(self, result: RepoResult) -> None:
         await self._defer_event(
@@ -224,9 +229,11 @@ class SecurityRepoProcessor:
             result.results["code_scanning_alerts"] = None
             result.results["code_scanning_alerts_by_security_severity"] = None
             result.results["code_scanning_alerts_by_rule_severity"] = None
-            await self._record_alert_error(
+            if await self._record_alert_error(
                 result, "code_scanning_alerts", "code scanning alerts", error
-            )
+            ):
+                result.results.pop("code_scanning_alerts_by_security_severity", None)
+                result.results.pop("code_scanning_alerts_by_rule_severity", None)
 
     async def _fetch_secret_scanning_alerts(self, result: RepoResult) -> None:
         await self._fetch_alert_count(
@@ -276,18 +283,21 @@ class SecurityRepoProcessor:
             result.results[key] = None
             if severity_key:
                 result.results[severity_key] = None
-            await self._record_alert_error(result, key, label, error)
+            feature_disabled = await self._record_alert_error(result, key, label, error)
+            if feature_disabled and severity_key:
+                result.results.pop(severity_key, None)
 
     async def _record_alert_error(
         self, result: RepoResult, key: str, label: str, error: GitHubApiError
-    ) -> None:
+    ) -> bool:
         if await self._record_feature_not_enabled(result, key, error):
-            return
+            return True
         await self._monitor.send_event(
             FeedbackEvent("fetch", "error", f"failed to fetch {label}: {error}")
         )
         record_unavailable(result, key, reason=unavailable_reason(error), error=error)
         result.errors.append(f"{label}: {error}")
+        return False
 
     async def _record_feature_not_enabled(
         self, result: RepoResult, key: str, error: GitHubApiError
@@ -295,6 +305,7 @@ class SecurityRepoProcessor:
         if not (message := _security_feature_not_enabled_message(key, error)):
             return False
         await self._monitor.send_event(FeedbackEvent("fetch", "debug", message))
+        result.results[key] = None
         record_unavailable(result, key, reason="disabled", error=error)
         return True
 
@@ -764,7 +775,10 @@ def _security_feature_not_enabled_message(
         and "secret scanning is disabled" in error_message
     ):
         return "Secret scanning is not enabled for this repository."
-    if key == "dependabot_alerts" and "dependabot alerts are disabled" in error_message:
+    if key == "dependabot_alerts" and (
+        "dependabot alerts are disabled" in error_message
+        or "advanced security must be enabled" in error_message
+    ):
         return "Dependabot alerts are not enabled for this repository."
     return None
 
