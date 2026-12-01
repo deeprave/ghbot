@@ -2,7 +2,12 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-from ghbot.errors import GitHubApiError, GitHubGraphQLPartialDataError
+from ghbot.errors import (
+    GitHubApiError,
+    GitHubForbiddenError,
+    GitHubGraphQLPartialDataError,
+    GitHubNotFoundError,
+)
 from ghbot.modes.settings import SettingsRepoProcessor
 
 
@@ -268,6 +273,29 @@ async def test_actions_endpoint_failure_retains_other_settings():
 
 
 @pytest.mark.anyio
+async def test_forbidden_security_analysis_is_quiet_unavailable_data():
+    class SecurityAnalysisForbiddenGitHub(GitHub):
+        async def getitem(self, url: str, *, url_vars=None):
+            raise GitHubForbiddenError(
+                "You are not authorized to perform this operation"
+            )
+
+    monitor = Monitor()
+    result = await SettingsRepoProcessor(
+        "owner", "repo", SecurityAnalysisForbiddenGitHub(), monitor
+    ).run()
+
+    assert result.status == "success"
+    assert result.errors == []
+    assert result.unavailable["advanced_security"].reason == "forbidden"
+    assert all(
+        event.message
+        != "failed to fetch security analysis: You are not authorized to perform this operation"
+        for event in monitor.events
+    )
+
+
+@pytest.mark.anyio
 async def test_empty_actions_lists_are_not_unavailable():
     class EmptyActionsGitHub(GitHub):
         def getiter(self, url: str, *, url_vars=None, iterable_key=None):
@@ -285,3 +313,38 @@ async def test_empty_actions_lists_are_not_unavailable():
     assert result.results["actions_secrets"] == []
     assert "actions_variables" not in result.unavailable
     assert "actions_secrets" not in result.unavailable
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("iterable_key", "metric"),
+    (("variables", "actions_variables"), ("secrets", "actions_secrets")),
+)
+async def test_not_found_actions_list_is_quiet_unavailable_data(
+    iterable_key: str, metric: str
+):
+    class ActionsListNotFoundGitHub(GitHub):
+        def getiter(self, url: str, *, url_vars=None, iterable_key=None):
+            if iterable_key == target:
+
+                async def failed():
+                    raise GitHubNotFoundError("Actions settings are not available")
+                    yield  # pragma: no cover
+
+                return failed()
+            return super().getiter(url, url_vars=url_vars, iterable_key=iterable_key)
+
+    target = iterable_key
+    monitor = Monitor()
+    result = await SettingsRepoProcessor(
+        "owner", "repo", ActionsListNotFoundGitHub(), monitor
+    ).run()
+
+    assert result.status == "success"
+    assert result.errors == []
+    assert result.results[metric] is None
+    assert result.unavailable[metric].reason == "not_found"
+    assert any(
+        event.severity == "debug" and event.message == f"{metric} is not accessible"
+        for event in monitor.events
+    )

@@ -643,7 +643,7 @@ class TestSecurityRepoProcessorApiError:
 
 
 @pytest.mark.anyio
-async def test_forbidden_alert_metric_is_distinguished_from_not_found():
+async def test_forbidden_alert_metric_is_quiet_unavailable_data():
     gh = _make_gh()
 
     def _getiter(url, *, url_vars=None):
@@ -657,12 +657,20 @@ async def test_forbidden_alert_metric_is_distinguished_from_not_found():
         return _aiter()
 
     gh.getiter = MagicMock(side_effect=_getiter)
-    processor, _ = _make_processor(gh)
+    processor, monitor = _make_processor(gh)
     with patch("ghbot.modes.security.github_api_call", _passthrough):
         result = await processor.run()
 
     assert result.results["dependabot_alerts"] is None
+    assert "dependabot_alerts_by_severity" not in result.results
     assert result.unavailable["dependabot_alerts"].reason == "forbidden"
+    assert result.status == "success"
+    assert result.errors == []
+    assert any(
+        event.severity == "debug"
+        and event.message == "dependabot alerts are not accessible"
+        for event in monitor.events
+    )
 
 
 @pytest.mark.anyio

@@ -292,6 +292,12 @@ class SecurityRepoProcessor:
     ) -> bool:
         if await self._record_feature_not_enabled(result, key, error):
             return True
+        if isinstance(error, GitHubForbiddenError):
+            await self._monitor.send_event(
+                FeedbackEvent("fetch", "debug", f"{label} are not accessible")
+            )
+            record_unavailable(result, key, reason="forbidden", error=error)
+            return True
         await self._monitor.send_event(
             FeedbackEvent("fetch", "error", f"failed to fetch {label}: {error}")
         )
