@@ -1,0 +1,82 @@
+{
+  "$schema": "specle://schemas/findings/1.0",
+  "question": "Do forbidden optional-security responses remain unavailable data without weakening ordinary API-error or rate-limit handling?",
+  "scope": "fix-remaining-log-noise",
+  "status": "complete",
+  "sources": [
+    {
+      "id": "independent-review-2026-12-01",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "5124e5c397b979759385ebd505fd2b374e7563ced0ed68ea1f18a032a5086752"
+    },
+    {
+      "id": "independent-review-2026-12-01-revision-2",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "a7e68b9ab02c3ffeb7548d7a108027535f637788767915327b02022d52bb4c29"
+    },
+    {
+      "id": "sourcery-pr78-review-6123830447",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/78",
+      "revision": "1e83be2da36d3958b4b1a6835beaed97f800c709"
+    }
+  ],
+  "findings": [
+    {
+      "id": "sourcery-1",
+      "source_ids": ["sourcery-pr78-review-6123830447"],
+      "severity": "P3",
+      "description": "Unavailable optional-security severity breakdowns are omitted rather than retained as null.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/78#discussion_r4748194986; src/ghbot/modes/security.py:286-300 removes a derived severity breakdown after expected unavailable handling.",
+      "analysis": "The omission is intentional: dependent derived metrics must not be reported when their parent optional feature is unavailable. This preserves the existing disabled-feature representation; retaining a null derived value would contradict that policy.",
+      "recommendation": "Decline as intentional behaviour.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "Intended behaviour: dependent breakdowns are omitted when their optional parent feature is unavailable.",
+      "route": "none"
+    },
+    {
+      "id": "sourcery-2",
+      "source_ids": ["sourcery-pr78-review-6123830447"],
+      "severity": "P4",
+      "description": "The settings-security forbidden test does not assert every derived security-analysis value is null.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/78#discussion_r4748194995; tests/unit/test_settings_processor.py:287-294 asserts only the availability reason.",
+      "analysis": "The implementation assigns every security-analysis key to null before recording availability, but the test does not make that complete representation observable.",
+      "recommendation": "Accept a compact assertion covering all security-analysis keys.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "The existing focused test covers the intended availability behaviour; additional internal-value assertions add no useful coverage.",
+      "route": "none"
+    },
+    {
+      "id": "sourcery-3",
+      "source_ids": ["sourcery-pr78-review-6123830447"],
+      "severity": "P4",
+      "description": "The settings-security forbidden test does not positively assert its debug event and lack of error events.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/78#discussion_r4748195004; tests/unit/test_settings_processor.py:290-294 excludes one exact error message.",
+      "analysis": "The current assertion could pass if the expected quiet debug event were absent. A focused positive assertion would make the intended monitoring contract explicit.",
+      "recommendation": "Accept a compact assertion for the debug event and absence of error events.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "This is unnecessary test expansion for a straightforward logging path.",
+      "route": "none"
+    }
+  ],
+  "recommendations": [
+    {
+      "source_ids": ["independent-review-2026-12-01"],
+      "outcome": "APPROVE",
+      "rationale": "The bounded forbidden-response handling preserves genuine API-error and rate-limit paths while preventing optional security availability gaps from creating noisy partial results."
+    },
+    {
+      "source_ids": ["independent-review-2026-12-01-revision-2"],
+      "outcome": "APPROVE",
+      "rationale": "Actions variables and secrets not-found responses are now quiet unavailable data, while successful empty lists and other API failures retain their existing semantics."
+    }
+  ],
+  "risks": [],
+  "outcome_change": null
+}
