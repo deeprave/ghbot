@@ -1,14 +1,19 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1796086959,
   "activated_at": null,
   "progress": {"completed": 5, "total": 5},
   "verification": {"status": "pass"},
   "review": {"status": "pass", "findings": 0},
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/ghbot/pull/78",
+    "head_branch": "bugfix/fix-remaining-log-noise",
+    "target_branch": "main",
+    "commit": "d98899d"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1796090074
+  "updated_at": 1796090178
 }
