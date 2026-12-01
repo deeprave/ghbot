@@ -14,7 +14,9 @@ import click
 from ghbot.errors import (
     FatalError,
     GitHubApiError,
+    GitHubForbiddenError,
     GitHubGraphQLPartialDataError,
+    GitHubNotFoundError,
     GitHubPrimaryRateLimitError,
     GitHubSecondaryRateLimitError,
 )
@@ -254,6 +256,16 @@ class SettingsRepoProcessor:
         except (GitHubPrimaryRateLimitError, GitHubSecondaryRateLimitError):
             raise
         except GitHubApiError as error:
+            if isinstance(error, GitHubForbiddenError):
+                await self._record_security_analysis_unavailable(
+                    result, error, report_error=False
+                )
+                await self._monitor.send_event(
+                    FeedbackEvent(
+                        "fetch", "debug", "security analysis is not accessible"
+                    )
+                )
+                return
             await self._record_security_analysis_unavailable(result, error)
             await self._monitor.send_event(
                 FeedbackEvent(
@@ -262,7 +274,11 @@ class SettingsRepoProcessor:
             )
 
     async def _record_security_analysis_unavailable(
-        self, result: RepoResult, error: GitHubApiError | None = None
+        self,
+        result: RepoResult,
+        error: GitHubApiError | None = None,
+        *,
+        report_error: bool = True,
     ) -> None:
         security = result.results.get("security")
         if isinstance(security, dict):
@@ -277,7 +293,8 @@ class SettingsRepoProcessor:
             reason=unavailable_reason(unavailable_error),
             error=unavailable_error,
         )
-        result.errors.append(f"security analysis: {unavailable_error}")
+        if report_error:
+            result.errors.append(f"security analysis: {unavailable_error}")
 
     def _project_core(self, result: RepoResult, data: Mapping[str, object]) -> None:
         repository = data.get("repository")
@@ -401,6 +418,12 @@ class SettingsRepoProcessor:
             if not all(isinstance(name, str) for name in names):
                 raise GitHubApiError(f"{metric} response has an invalid name")
             result.results[metric] = names
+        except GitHubNotFoundError as error:
+            result.results[metric] = None
+            record_unavailable(result, metric, reason="not_found", error=error)
+            await self._monitor.send_event(
+                FeedbackEvent("fetch", "debug", f"{metric} is not accessible")
+            )
         except (GitHubPrimaryRateLimitError, GitHubSecondaryRateLimitError):
             raise
         except GitHubApiError as error:
