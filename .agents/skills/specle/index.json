@@ -30,14 +30,24 @@
       "name": "Coordination",
       "skills": [
         {
-          "name": "changes",
-          "description": "List pending and active Specle changes with next stages.",
-          "usage": "Use to inventory unfinished, selected, unselected, or dependent changes and report their recorded next steps; it never changes lifecycle state."
+          "name": "session",
+          "description": "Start, list, and clean up independent spec worktrees and sessions.",
+          "usage": "Use session new <spec-name>, session list, or session clean <spec-name> for independent work without displacing the current session."
+        },
+        {
+          "name": "specs",
+          "description": "List pending and active Specle specs with next stages.",
+          "usage": "Use to inventory unfinished, selected, unselected, or dependent specs and report their recorded next steps; it never changes lifecycle state."
         },
         {
           "name": "status",
-          "description": "Report the current Specle change and local worktree state.",
-          "usage": "Use to orient current work: show the selected change, its lifecycle next action, and a compact Git worktree summary without changing anything."
+          "description": "Report the current Specle spec and local worktree state.",
+          "usage": "Use to orient current work: show the selected spec, its lifecycle next action, and a compact Git worktree summary without changing anything."
+        },
+        {
+          "name": "syncspecs",
+          "description": "Synchronise pending Specle inventory records through the configured delivery model.",
+          "usage": "Use to preview, deliver or check changes in the Specle specs and archive without including other work."
         }
       ]
     },
@@ -48,11 +58,6 @@
           "name": "analyse",
           "description": "Analyse codebases for guidance drift, technical debt, and risk.",
           "usage": "Use when a developer asks to understand a codebase, audit risks or technical debt, or refresh project guidance from implementation evidence."
-        },
-        {
-          "name": "spike",
-          "description": "Investigate a question within a time-box, without implementation.",
-          "usage": "Use before committing to a solution when a bounded investigation is needed; produce findings and recommendations, not production changes."
         }
       ]
     },
@@ -61,18 +66,23 @@
       "skills": [
         {
           "name": "activate",
-          "description": "Explicitly select and commence an unselected normal change.",
-          "usage": "Use with a named unselected normal change to select it in this worktree and begin its planning lifecycle."
+          "description": "Commence a named change using the workflow appropriate to its kind.",
+          "usage": "Use with a named normal change, spike, bugfix, or refactor to begin or resume its applicable workflow."
         },
         {
           "name": "define",
-          "description": "Create evidence-led, unselected normal change definitions under `.specle/changes/`.",
-          "usage": "Use when scoping potential normal work: investigate evidence, resolve material uncertainty, and define the change without activating it."
+          "description": "Create or refine evidence-led, unselected change, bugfix, refactor, or spike specs under `.specle/specs/`.",
+          "usage": "Use to define a normal change, bugfix, refactor, or spike without activating or commencing it."
         },
         {
           "name": "design",
           "description": "Design a normal change's technical implementation.",
           "usage": "Use after normal requirements exist, especially for M/L/XL or uncertain work, and before task planning."
+        },
+        {
+          "name": "distil",
+          "description": "Derive a spec's proposed capability changes from its planning documents.",
+          "usage": "Use after applicable planning reaches planned to prepare capability changes before build."
         },
         {
           "name": "estimate",
@@ -97,7 +107,7 @@
         {
           "name": "build",
           "description": "Implement active Specle tasks with TDD.",
-          "usage": "Use when the active normal change, or an explicitly named committed normal target, is planned or building with incomplete tasks; execute tasks in order and stop at verify when they are complete."
+          "usage": "Use for a distilled or building normal change or explicitly named bugfix or refactor; execute its tasks and continue to verification."
         }
       ]
     },
@@ -132,12 +142,12 @@
         {
           "name": "cancel",
           "description": "Archive one explicitly named active change as cancelled without claiming delivery.",
-          "usage": "Use with a stable active change name to end it after required dependency and in-flight cleanup decisions."
+          "usage": "Use with a stable active spec name to end it after required dependency and in-flight cleanup decisions."
         },
         {
           "name": "commit",
           "description": "Deliver approved Specle work according to project policy.",
-          "usage": "Use after local review approves a change, bugfix, or refactor to prepare or perform its configured commit, push, and pull-request delivery actions."
+          "usage": "Use after local review approves a change, bugfix, or refactor, or after a spike investigation is ready for delivery, to perform its configured commit, push, and pull-request delivery actions."
         },
         {
           "name": "complete",
@@ -158,11 +168,6 @@
           "name": "bugfix",
           "description": "Fix bounded defects with abbreviated test-first work.",
           "usage": "Use for a clear, bounded defect that needs a reproduction and regression test; use change when the work introduces new behaviour or broader scope."
-        },
-        {
-          "name": "prepare",
-          "description": "Prepare non-active bugfixes or refactors for later work.",
-          "usage": "Use to create an explicitly named unselected repair or behaviour-preserving restructure without implementation changes."
         },
         {
           "name": "refactor",

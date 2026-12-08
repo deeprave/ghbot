@@ -1,4 +1,6 @@
 ---
+specle_managed: true
+specle_version: "1.0.0"
 name: verify
 specle_group: Quality
 description: >-
@@ -12,6 +14,16 @@ lifecycle:
     - from: building
       to: verified
       next: review
+  routes:
+    - statuses:
+        - building
+      kinds:
+        - change
+        - bugfix
+        - refactor
+      when:
+        - tasks-complete
+      priority: 5
 ---
 
 # Verify implementation against change
@@ -29,7 +41,7 @@ Use the project's documented command runner for every command.
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
 
-1. Read `.specle/current-change` when present and discover active changes by their `status.json`. Unless the user names an abbreviated change, verify the locally selected change. If the selected target has `kind: "spike"`, stop: spikes complete from recorded findings and do not enter verification.
+1. Read `.specle/current-change` when present and discover active specs by their `status.json`. Unless the user names an abbreviated change, verify the locally selected change. If the selected target has `kind: "spike"`, stop: spikes proceed from recorded findings to delivery and do not enter implementation verification.
 2. Locate the target change and read its documents in full:
    - A normal selected change has `requirements.md`, whose **acceptance criteria** (`SHALL` clauses) and optional `## Contract` `checks[]` array are the conformance checklist. Read its `design.md`, `tasks.md`, and `spec.md` when present.
    - A named `bugfix` may omit `requirements.md` and `design.md`. Its `spec.md` must state the bug, expected and actual behaviour, reproduction when inferable, root cause, fix approach, and regression-test evidence.
@@ -42,6 +54,8 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 Only `bugfix`, `refactor`, and `committed` normal changes may be verified as explicitly named non-selected work. Never choose a non-selected item implicitly; preserve `.specle/current-change` throughout such a verification.
 
 ## Step 2 — Run the project quality gates
+
+When checking installed managed blueprints, use `specle validate <target>` for the shared version-based comparison. A version mismatch or missing version identifies update drift; matching versions do not prove content is unmodified.
 
 Read the project's documented verification commands and run every required gate, recording
 pass/fail and relevant failure output. A failure in any required gate means the implementation does
@@ -77,7 +91,7 @@ boundary values, error handling, and external-interface details.
 ## Step 5 — Gaps, completeness, and change adherence
 
 - **Coverage gaps** — any change requirement with no implementation and/or no test.
-- **Scope creep** — implementation behaviour that is *not* in the change (flag it; it may need a change
+- **Scope creep** — implementation behaviour that is _not_ in the change (flag it; it may need a change
   update or removal).
 - **Guidance adherence** — confirm the implementation follows the portable policy, steering overrides, and all
   applicable project standards, including dependency, API, testing, and secret-handling rules.
@@ -100,4 +114,4 @@ After reporting, update only the target `status.json` according to `lifecycle.md
 Keep evidence concrete (cite files, lines, and test names). Do not report PASS on a criterion whose
 only support is a checked task box or a claim in `spec.md`.
 
-On PASS, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `review <change-name>`; on FAIL, stop with the required remediation.
+On PASS, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `review <spec-name>`; on FAIL, stop with the required remediation.

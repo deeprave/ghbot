@@ -1,5 +1,6 @@
 ---
-specle_policy: true
+specle_version: "1.0.0"
+specle_managed: true
 ---
 
 # Testing Principles

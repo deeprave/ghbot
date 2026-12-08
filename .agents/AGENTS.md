@@ -27,3 +27,7 @@ When the user explicitly says `next`, automatically invoke the previously sugges
 ## Shell execution
 
 In zsh shell snippets, do not use `path` as a variable name: it is the special array that backs `PATH`.
+
+Read applicable project overrides in `.agents/steering/`.
+
+If project guidance is missing, prompt the user to run `onboard`.

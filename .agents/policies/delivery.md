@@ -1,5 +1,6 @@
 ---
-specle_policy: true
+specle_version: "1.0.0"
+specle_managed: true
 ---
 
 # Delivery policy
@@ -11,6 +12,14 @@ Specle separates local implementation quality from the event that delivers work 
 ### Local-only Git
 
 Git is local to the project. A successful local review makes work `approved`. The applicable `commit` operation records the implementation commit as the delivery event and moves the work to `committed`. `complete` archives the record; it does not create PR-shaped completion evidence.
+
+### Local branch
+
+Work is committed and reviewed on a recorded local delivery branch. `complete` archives the delivery on that branch, then merges it into the configured local target branch. The local merge is the delivery event; no pull request or upstream is required.
+
+### Local branch with upstream
+
+Use the same local branch and merge workflow, then push the merged target to its configured upstream. The successful push is the shared-delivery event. If the push fails, retain the selection and resume the missing push through `complete` without repeating the merge or modifying the archive.
 
 ### Shared upstream, direct to the delivery branch
 
@@ -28,9 +37,9 @@ Unknown policy remains explicitly unestablished. Skills must not infer it from t
 
 ## Lifecycle meanings
 
-- `approved` means the local Specle review passed. It is not evidence that shared delivery or peer review is finished.
-- `committed` applies to every delivery model after its delivery event is recorded. It remains addressable for external feedback until archival finalisation.
-- `complete` means the archived record is terminal and its original delivery PR contains the archival finalisation. A later explicit `complete` may inspect the original or recovery PR and synchronise after merge without changing the archive. A spike is an exception: its recorded findings complete it without implementation delivery.
+- `approved` means the local Specle review passed, or a spike investigation and experimental disposition are ready for delivery. It is not evidence that shared delivery or peer review is finished.
+- `committed` means the implementation commit and applicable delivery evidence are recorded. It remains addressable for feedback until archival finalisation; the configured final delivery event may still be pending.
+- `complete` means the archived record is terminal and archival finalisation has been recorded on its delivery path. A later explicit `complete` may resume an outstanding local merge or push, or inspect the original or recovery PR and synchronise after merge, without changing the archive.
 - `cancelled` means the archived record intentionally ended without asserting delivery. It does not undo existing commits, branches, pull requests, merges, or published work.
 
 External writes require both project policy and explicit user authorisation. A skill may provide exact instructions when either is absent.

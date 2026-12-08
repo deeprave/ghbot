@@ -2,6 +2,12 @@
 
 All notable changes to ghbot are documented in this file.
 
+## [1.2.0] - 2026-12-08
+
+### Fixed
+
+- corrected unconfigured security analysis to not report partial
+
 ## [1.1.0] - 2026-11-30
 
 ### Fixed

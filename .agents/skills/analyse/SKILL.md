@@ -1,4 +1,6 @@
 ---
+specle_managed: true
+specle_version: "1.0.0"
 name: analyse
 specle_group: Discovery
 description: >-

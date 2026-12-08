@@ -1,5 +1,6 @@
 ---
-specle_policy: true
+specle_version: "1.0.0"
+specle_managed: true
 ---
 
 # Hand-off context
@@ -23,6 +24,6 @@ All recognised entries may carry additional fields with values of any JSON type 
 
 - `todos` are short follow-ups with `date_added`, `subject`, optional `change`, and optional `detail`. Remove or mark one transferred when a defined change takes ownership; prune obsolete, completed, and irrelevant items.
 - `directives` are current user-provided defaults, denials, or other instructions with `subject` and optional `detail`. They never override repository policy, durable change artefacts, or explicit current user instructions.
-- `milestones` are additive, reverse-chronological records with `date_added`, `subject`, optional `change`, and optional `detail`. Keep a small set of milestones that remain relevant to current work. A major event, such as completing a change, may add its own milestone and prune older context that no longer matters. When hand-off maintenance is enabled, activation, first commit, and completion MUST be recorded as milestones at a minimum. Other stages, relevant decisions, and non-lifecycle work SHOULD also be recorded when their significance makes them useful to a future hand-off.
+- `milestones` are additive, reverse-chronological records with `date_added`, `subject`, optional `change`, and optional `detail`. After adding a milestone, retain at most the 10 most recent milestones and remove older entries. A major event, such as completing a spec, may add its own milestone. When hand-off maintenance is enabled, activation, first commit, and completion MUST be recorded as milestones at a minimum. Other stages, relevant decisions, and non-lifecycle work SHOULD also be recorded when their significance makes them useful to a future hand-off.
 
 Read context at useful hand-off boundaries and refresh it only when project policy permits. Never commit, merge, or copy it between worktrees.

@@ -1,4 +1,6 @@
 ---
+specle_managed: true
+specle_version: "1.0.0"
 name: track
 specle_group: Integration
 requires:
@@ -33,7 +35,7 @@ When the configured connection supports the requested operation:
 2. Identify the requested operation: import, check sources, or publish destination. Identify the configured source item or destination record by its project-guidance convention.
 3. For an import, use the selected existing target change. If the user asks to establish a new change and no unfinished active change would be displaced, use `define` to create it before importing. Otherwise, ask which existing or new change should receive the imported material.
 4. Use only the connector or tool named by the project's tracking guidance. Source operations are read-only.
-5. Record links in `.specle/changes/<change>/tracker-links.json`:
+5. Record links in `.specle/specs/<change>/tracker-links.json`:
    - `$schema` is `specle://schemas/tracker-links/1.0`.
    - `sources` is an array of objects with `system`, `kind`, `id`, and canonical `url`.
    - `destination` is either `null` or an object with the same identifying fields.
