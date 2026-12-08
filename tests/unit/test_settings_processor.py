@@ -314,7 +314,7 @@ async def test_missing_security_analysis_is_quiet_unavailable_data():
         "secret_scanning_push_protection",
     ):
         assert result.results["security"][metric] is None
-        assert metric in result.unavailable
+        assert result.unavailable[metric].reason == "disabled"
 
 
 @pytest.mark.anyio

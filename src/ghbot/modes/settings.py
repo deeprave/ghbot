@@ -286,17 +286,14 @@ class SettingsRepoProcessor:
         if isinstance(security, dict):
             for key in _SECURITY_ANALYSIS_KEYS:
                 security[key] = None
-        unavailable_error = error or GitHubApiError(
-            "security analysis configuration is unavailable"
-        )
         record_unavailable(
             result,
             *_SECURITY_ANALYSIS_KEYS,
-            reason=unavailable_reason(unavailable_error),
-            error=unavailable_error,
+            reason=unavailable_reason(error) if error else "disabled",
+            error=error,
         )
-        if report_error:
-            result.errors.append(f"security analysis: {unavailable_error}")
+        if report_error and error:
+            result.errors.append(f"security analysis: {error}")
 
     def _project_core(self, result: RepoResult, data: Mapping[str, object]) -> None:
         repository = data.get("repository")

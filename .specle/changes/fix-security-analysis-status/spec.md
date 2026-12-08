@@ -11,7 +11,7 @@ the otherwise complete repository result `partial`.
 When GitHub returns the repository successfully but omits `security_and_analysis`, the four
 dependent settings are unavailable, not erroneous: `advanced_security`, `code_scanning`,
 `secret_scanning`, and `secret_scanning_push_protection` must be omitted from meaningful output
-and recorded as unavailable without making the repository partial.
+and recorded as `disabled` unavailable data without making the repository partial.
 
 Currently, the processor creates a synthetic API error for the absent block and appends it to the
 result errors, so any other reported settings cause the repository status to become `partial`.
@@ -23,13 +23,13 @@ Run the settings processor with a successful repository REST response that does 
 
 ## Root cause and approach
 
-The absent-block path shares a helper with actual fetch failures but uses its default
-`report_error=True`. Treat an absent block as expected feature unavailability, matching the
-existing optional-security forbidden path, while retaining error handling for malformed responses
-and failed requests.
+The absent-block path shares a helper with actual fetch failures and manufactures a
+`GitHubApiError`, which represents the expected absence as `error`. Record the absent block as
+`disabled` unavailable data without an error object, while retaining error handling for malformed
+responses and failed requests.
 
 ## Evidence
 
 Add focused coverage for a successful response without `security_and_analysis`, confirming a
-successful repository result with the four dependent metrics unavailable. Run the required
-repository quality gates.
+successful repository result with the four dependent metrics unavailable as `disabled`. Run the
+required repository quality gates.
