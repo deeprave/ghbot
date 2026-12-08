@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1796682619,
   "activated_at": null,
   "progress": {"completed": 4, "total": 4},
@@ -11,9 +11,9 @@
     "reference": "https://github.com/deeprave/ghbot/pull/83",
     "head_branch": "bugfix/fix-security-analysis-status",
     "target_branch": "main",
-    "commit": "3dad680"
+    "commit": "bc66662"
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1796691553
+  "updated_at": 1796693002
 }
