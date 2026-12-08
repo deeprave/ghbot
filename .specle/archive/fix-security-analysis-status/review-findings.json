@@ -1,0 +1,93 @@
+{
+  "$schema": "specle://schemas/findings/1.0",
+  "question": "Does treating an absent security_and_analysis block as expected unavailable data preserve malformed-response handling?",
+  "scope": "fix-security-analysis-status",
+  "status": "complete",
+  "sources": [
+    {
+      "id": "independent-review-2026-12-08",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "4a4b79fe07db4c15961e3c794a98180b6f28d95614c12e61f90da7ee556c8a8c"
+    },
+    {
+      "id": "sourcery-pr83-review-6231872695",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/83",
+      "revision": "3dad68014479923de860288dd7d71bfa8700c021"
+    },
+    {
+      "id": "independent-review-2026-12-08-revision-2",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "52249a3ec753369655cc9167ba60be62ea1e1a0b67044fd2781c042561576463"
+    }
+  ],
+  "findings": [
+    {
+      "id": "local-1",
+      "source_ids": ["independent-review-2026-12-08", "sourcery-pr83-review-6231872695"],
+      "severity": "P2",
+      "description": "A malformed top-level REST payload is treated as an absent optional security block and reported successfully.",
+      "evidence": "src/ghbot/modes/settings.py:230-237; https://github.com/deeprave/ghbot/pull/83#discussion_r4833958402",
+      "analysis": "The expression produces None both when a mapping omits security_and_analysis and when the whole payload is not a mapping. The new quiet-unavailability path therefore changes malformed payloads from partial errors to successful results, contrary to the bugfix boundary.",
+      "recommendation": "Validate that the REST payload is a mapping before handling a missing security_and_analysis member as expected unavailability; add focused malformed-payload coverage.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "Declined by maintainer: a successful response with a non-mapping top-level payload violates both GitHub's repository endpoint contract and the GitHubClient protocol, so this hypothetical case does not warrant defensive behaviour or coverage.",
+      "route": "none"
+    },
+    {
+      "id": "sourcery-2",
+      "source_ids": ["sourcery-pr83-review-6231872695"],
+      "severity": "P3",
+      "description": "Expected absence is represented with the unavailable reason error.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/83#discussion_r4833958410; src/ghbot/modes/settings.py:233-237",
+      "analysis": "The quiet missing-block path still constructs a synthetic GitHubApiError solely to use the availability helper, which records error as the reason even though this is normal optional-feature absence.",
+      "recommendation": "Represent the expected absence without a synthetic error so output does not describe it as an error.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted by maintainer: normal absence of optional security analysis must not be displayed as an error.",
+      "route": "revise",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "fix-security-analysis-status"
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "source_ids": ["independent-review-2026-12-08"],
+      "outcome": "REQUEST_CHANGES",
+      "rationale": "A bounded validation preserves the distinction between normal optional-feature absence and malformed REST responses."
+    },
+    {
+      "source_ids": ["independent-review-2026-12-08-revision-2"],
+      "outcome": "APPROVE",
+      "rationale": "The expected absent block now records disabled unavailable data without an error while forbidden and genuine API failures retain their behaviour."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "The sole finding was declined as a hypothetical violation of the GitHub endpoint and client protocol contract; no follow-up was dispatched.",
+      "resolved_at": 1796688080,
+      "source_ids": ["independent-review-2026-12-08"],
+      "item_ids": ["local-1"],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ],
+  "risks": [],
+  "outcome_change": null
+}

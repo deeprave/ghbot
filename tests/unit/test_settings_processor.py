@@ -296,6 +296,28 @@ async def test_forbidden_security_analysis_is_quiet_unavailable_data():
 
 
 @pytest.mark.anyio
+async def test_missing_security_analysis_is_quiet_unavailable_data():
+    class MissingSecurityAnalysisGitHub(GitHub):
+        async def getitem(self, url: str, *, url_vars=None):
+            return {}
+
+    result = await SettingsRepoProcessor(
+        "owner", "repo", MissingSecurityAnalysisGitHub(), Monitor()
+    ).run()
+
+    assert result.status == "success"
+    assert result.errors == []
+    for metric in (
+        "advanced_security",
+        "code_scanning",
+        "secret_scanning",
+        "secret_scanning_push_protection",
+    ):
+        assert result.results["security"][metric] is None
+        assert result.unavailable[metric].reason == "disabled"
+
+
+@pytest.mark.anyio
 async def test_empty_actions_lists_are_not_unavailable():
     class EmptyActionsGitHub(GitHub):
         def getiter(self, url: str, *, url_vars=None, iterable_key=None):

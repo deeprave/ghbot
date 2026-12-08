@@ -1,0 +1,25 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "bugfix",
+  "status": "complete",
+  "created_at": 1796682619,
+  "activated_at": null,
+  "progress": {"completed": 4, "total": 4},
+  "verification": {"status": "pass"},
+  "review": {"status": "pass", "findings": 0},
+  "delivery": {
+    "reference": "https://github.com/deeprave/ghbot/pull/83",
+    "head_branch": "bugfix/fix-security-analysis-status",
+    "target_branch": "main",
+    "commit": "bc66662",
+    "completion": {
+      "reference": "https://github.com/deeprave/ghbot/pull/83",
+      "head_branch": "bugfix/fix-security-analysis-status",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "updated_at": 1796693002,
+  "archived_at": 1796693195
+}
