@@ -231,7 +231,9 @@ class SettingsRepoProcessor:
                 data.get("security_and_analysis") if isinstance(data, Mapping) else None
             )
             if analysis is None:
-                await self._record_security_analysis_unavailable(result)
+                await self._record_security_analysis_unavailable(
+                    result, report_error=False
+                )
                 return
             if not isinstance(analysis, Mapping):
                 raise GitHubApiError("security analysis response is invalid")
