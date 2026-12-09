@@ -138,10 +138,11 @@
       "rationale": "Accepted by maintainer for consistency with the new Dependabot timestamp contract; scope is limited to workflow-health completion timestamps added or surfaced by this change.",
       "route": "revise",
       "dispatch": {
-        "state": "dispatched",
+        "state": "completed",
         "workflow": "revise",
         "execution": "in-place",
-        "resulting_change": "improve-dependabot-report"
+        "resulting_change": "improve-dependabot-report",
+        "outcome": "Workflow completion timestamps are normalised to UTC/Z before grouping and rendering."
       }
     },
     {
@@ -157,10 +158,11 @@
       "rationale": "Report absent or invalid head_branch values in a third unknown_branch category; do not classify them as default or non-default.",
       "route": "revise",
       "dispatch": {
-        "state": "dispatched",
+        "state": "completed",
         "workflow": "revise",
         "execution": "in-place",
-        "resulting_change": "improve-dependabot-report"
+        "resulting_change": "improve-dependabot-report",
+        "outcome": "Absent or invalid workflow branch metadata is reported in the unknown_branch category."
       }
     },
     {
@@ -176,10 +178,11 @@
       "rationale": "Accepted by maintainer: all lifecycle values are normalised to UTC/Z, and state-required merge or close timestamps must be present for a counted lifecycle record.",
       "route": "revise",
       "dispatch": {
-        "state": "dispatched",
+        "state": "completed",
         "workflow": "revise",
         "execution": "in-place",
-        "resulting_change": "improve-dependabot-report"
+        "resulting_change": "improve-dependabot-report",
+        "outcome": "Merged and closed Dependabot PRs now require their lifecycle timestamps before the metric is reported."
       }
     },
     {
@@ -195,10 +198,11 @@
       "rationale": "Accepted by maintainer.",
       "route": "revise",
       "dispatch": {
-        "state": "dispatched",
+        "state": "completed",
         "workflow": "revise",
         "execution": "in-place",
-        "resulting_change": "improve-dependabot-report"
+        "resulting_change": "improve-dependabot-report",
+        "outcome": "Plain activity output renders each branch category's workflow breakdown."
       }
     },
     {
@@ -214,10 +218,11 @@
       "rationale": "Accepted by maintainer: preserve a valid default-branch name when only commit-specific core fields are unavailable.",
       "route": "revise",
       "dispatch": {
-        "state": "dispatched",
+        "state": "completed",
         "workflow": "revise",
         "execution": "in-place",
-        "resulting_change": "improve-dependabot-report"
+        "resulting_change": "improve-dependabot-report",
+        "outcome": "A valid default-branch name is retained even when commit-specific core data is unavailable."
       }
     },
     {
@@ -233,14 +238,22 @@
       "rationale": "Accepted by maintainer.",
       "route": "revise",
       "dispatch": {
-        "state": "dispatched",
+        "state": "completed",
         "workflow": "revise",
         "execution": "in-place",
-        "resulting_change": "improve-dependabot-report"
+        "resulting_change": "improve-dependabot-report",
+        "outcome": "The existing pagination fixture now asserts that the query requests closedAt."
       }
     }
   ],
   "resolutions": [
+    {
+      "outcome": "All six accepted Sourcery findings were implemented, verified, and independently approved.",
+      "resolved_at": 1796844404,
+      "source_ids": ["sourcery-pr84-review-6254214449", "independent-followup-review-2026-12-10"],
+      "item_ids": ["sourcery-1", "sourcery-2", "sourcery-3", "sourcery-4", "sourcery-5", "sourcery-6"],
+      "counts": {"total": 6, "accepted": 5, "varied": 1, "no_action": 0, "dispatched": 0, "completed": 6, "pending": 0, "failed": 0}
+    },
     {
       "outcome": "Four earlier accepted findings were reconciled as completed; six accepted Sourcery findings were dispatched to an in-place revision.",
       "resolved_at": 1796793862,
