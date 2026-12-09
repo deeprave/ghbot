@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1796779509,
   "activated_at": 1796779784,
   "progress": {"completed": 11, "total": 11},
@@ -11,9 +11,15 @@
     "reference": "https://github.com/deeprave/ghbot/pull/84",
     "head_branch": "feature/improve-dependabot-report",
     "target_branch": "main",
-    "commit": "9edc2a0"
+    "commit": "9edc2a0",
+    "completion": {
+      "reference": "https://github.com/deeprave/ghbot/pull/84",
+      "head_branch": "feature/improve-dependabot-report",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1796844404
+  "updated_at": 1796844827,
+  "archived_at": 1796844827
 }
