@@ -1,0 +1,115 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "scope": "improve-dependabot-report",
+  "sources": [
+    {
+      "id": "independent-review-2026-12-09",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-68722119dfe59f0dd64d9ca97c4a90a60e984a45",
+      "reviewed_at": 1796788100,
+      "review_phase": "local"
+    },
+    {
+      "id": "independent-rereview-2026-12-09",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-3a3ea1d30d882b643bb0488ab7656215a698d552",
+      "reviewed_at": 1796788881,
+      "review_phase": "local"
+    },
+    {
+      "id": "independent-final-review-2026-12-09",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-096455c87c9e78f51947aae174545291f11a74e1",
+      "reviewed_at": 1796790043,
+      "review_phase": "local"
+    }
+  ],
+  "findings": [
+    {
+      "id": "local-1",
+      "source_ids": ["independent-review-2026-12-09"],
+      "severity": "P3",
+      "description": "Dependabot alert timestamps are not validated before aggregation.",
+      "evidence": "src/ghbot/modes/security.py:170-174",
+      "analysis": "Any string is compared lexically and can be reported as an alert timestamp. A malformed or missing created_at therefore does not follow the paired unavailable-data handling described by the change design.",
+      "recommendation": "Validate alert created_at values as offset-aware ISO-8601 instants and handle malformed required values through the existing recoverable alert-error path with focused coverage.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted by maintainer.",
+      "route": "revise",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-dependabot-report"
+      }
+    },
+    {
+      "id": "local-2",
+      "source_ids": ["independent-review-2026-12-09"],
+      "severity": "P3",
+      "description": "The activity schema does not fully constrain the new branch-separated workflow contract.",
+      "evidence": "src/ghbot/schemas/activity/1.0.json:59-61",
+      "analysis": "A workflow document can omit failure_branches, and its branch workflow entries accept arbitrary values. This allows consumers to validate malformed documents that do not satisfy the new branch-category result contract.",
+      "recommendation": "Require failure_branches whenever workflow is present, constrain branch workflow entries to name, count, and last_failure_at, and add schema rejection coverage.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted by maintainer.",
+      "route": "revise",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-dependabot-report"
+      }
+    },
+    {
+      "id": "local-3",
+      "source_ids": ["independent-rereview-2026-12-09"],
+      "severity": "P3",
+      "description": "Offset-aware Dependabot timestamps are compared lexically.",
+      "evidence": "src/ghbot/modes/activity.py:847; src/ghbot/modes/security.py:489",
+      "analysis": "ISO-8601 strings with different offsets do not sort chronologically. The activity lifecycle metrics and the cross-repository security minima can therefore select an incorrect timestamp despite accepting valid values.",
+      "recommendation": "Compare parsed offset-aware datetime instants while retaining the selected source string for report output, with mixed-offset coverage.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "Normalise valid offset-aware timestamps to UTC/Z before comparison and report the canonical Zulu value.",
+      "route": "revise",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-dependabot-report"
+      }
+    },
+    {
+      "id": "local-4",
+      "source_ids": ["independent-rereview-2026-12-09"],
+      "severity": "P3",
+      "description": "Plain activity output hides branch categories when the activity period is clean.",
+      "evidence": "src/ghbot/modes/activity.py:1277",
+      "analysis": "The processor emits zero-valued branch categories, but the renderer returns before reaching them if there are no failure-workflow entries. Plain output consequently omits the newly required categories in a normal clean period.",
+      "recommendation": "Render branch categories independently of failure-workflow entries, showing zero counts and no timestamp for a clean period, with rendering coverage.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted by maintainer.",
+      "route": "revise",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-dependabot-report"
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "source_ids": ["independent-final-review-2026-12-09"],
+      "outcome": "APPROVE",
+      "rationale": "The verified implementation meets the UTC/Z normalisation, paired unavailable-data, schema, clean branch-category rendering, and coverage requirements."
+    }
+  ]
+}

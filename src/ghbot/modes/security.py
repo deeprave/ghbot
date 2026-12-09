@@ -6,6 +6,7 @@ import asyncio
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 import click
@@ -51,6 +52,10 @@ def _severity_counts() -> dict[str, int]:
     return dict.fromkeys(_SEVERITY_KEYS, 0)
 
 
+def _severity_timestamps() -> dict[str, str | None]:
+    return dict.fromkeys(_SEVERITY_KEYS)
+
+
 def _rule_severity_counts() -> dict[str, int]:
     return dict.fromkeys(_RULE_SEVERITY_KEYS, 0)
 
@@ -62,6 +67,35 @@ def _severity(value: object) -> str:
 def _dependabot_severity(alert: dict) -> str:
     value = (alert.get("security_advisory") or {}).get("severity")
     return "medium" if value == "moderate" else _severity(value)
+
+
+def _dependabot_alert_created_at(alert: dict) -> tuple[str, datetime]:
+    """Return a valid offset-aware Dependabot alert creation timestamp."""
+    created_at = alert.get("created_at")
+    if not isinstance(created_at, str):
+        raise GitHubApiError("Dependabot alert has an invalid creation timestamp")
+    try:
+        instant = datetime.fromisoformat(created_at)
+    except ValueError as error:
+        raise GitHubApiError(
+            "Dependabot alert has an invalid creation timestamp"
+        ) from error
+    if instant.tzinfo is None:
+        raise GitHubApiError("Dependabot alert has an invalid creation timestamp")
+    return _utc_timestamp(instant), instant
+
+
+def _utc_timestamp(instant: datetime) -> str:
+    """Return an offset-aware instant as canonical UTC/Z text."""
+    return instant.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _parse_timestamp(value: str) -> datetime:
+    """Parse an offset-aware ISO-8601 instant for aggregation."""
+    instant = datetime.fromisoformat(value)
+    if instant.tzinfo is None:
+        raise ValueError("timestamp must include an offset")
+    return instant
 
 
 def _rule_severity(value: object) -> str:
@@ -155,14 +189,25 @@ class SecurityRepoProcessor:
             async with github_api_call(self._gh):
                 count = 0
                 breakdown = _severity_counts()
+                oldest = _severity_timestamps()
+                oldest_instants: dict[str, datetime | None] = dict.fromkeys(
+                    _SEVERITY_KEYS
+                )
                 async for alert in self._gh.getiter(
                     "/repos/{owner}/{repo}/dependabot/alerts?state=open",
                     url_vars={"owner": self._owner, "repo": self._repo},
                 ):
                     count += 1
-                    breakdown[_dependabot_severity(alert)] += 1
+                    severity = _dependabot_severity(alert)
+                    breakdown[severity] += 1
+                    created_at, instant = _dependabot_alert_created_at(alert)
+                    current_oldest = oldest_instants[severity]
+                    if current_oldest is None or instant < current_oldest:
+                        oldest[severity] = created_at
+                        oldest_instants[severity] = instant
             result.results["dependabot_alerts"] = count
             result.results["dependabot_alerts_by_severity"] = breakdown
+            result.results["oldest_dependabot_alert_created_at_by_severity"] = oldest
         except GitHubNotFoundError as error:
             if await self._record_feature_not_enabled(
                 result, "dependabot_alerts", error
@@ -173,6 +218,7 @@ class SecurityRepoProcessor:
             )
             result.results["dependabot_alerts"] = None
             result.results["dependabot_alerts_by_severity"] = None
+            result.results["oldest_dependabot_alert_created_at_by_severity"] = None
             record_unavailable(
                 result, "dependabot_alerts", reason="not_found", error=error
             )
@@ -181,10 +227,14 @@ class SecurityRepoProcessor:
         except GitHubApiError as error:
             result.results["dependabot_alerts"] = None
             result.results["dependabot_alerts_by_severity"] = None
+            result.results["oldest_dependabot_alert_created_at_by_severity"] = None
             if await self._record_alert_error(
                 result, "dependabot_alerts", "dependabot alerts", error
             ):
                 result.results.pop("dependabot_alerts_by_severity", None)
+                result.results.pop(
+                    "oldest_dependabot_alert_created_at_by_severity", None
+                )
 
     async def _fetch_code_scanning_alerts(self, result: RepoResult) -> None:
         await self._defer_event(
@@ -440,6 +490,24 @@ class SecurityCollectionReport:
                 total[severity] += value[severity]
         return total
 
+    def _severity_timestamp_minimum(self, key: str) -> dict[str, str | None] | None:
+        values = [result.results.get(key) for result in self.results]
+        available = [value for value in values if isinstance(value, dict)]
+        if not available:
+            return None
+        oldest = _severity_timestamps()
+        oldest_instants: dict[str, datetime | None] = dict.fromkeys(_SEVERITY_KEYS)
+        for value in available:
+            for severity in _SEVERITY_KEYS:
+                timestamp = value.get(severity)
+                if isinstance(timestamp, str):
+                    instant = _parse_timestamp(timestamp)
+                    current_oldest = oldest_instants[severity]
+                    if current_oldest is None or instant < current_oldest:
+                        oldest[severity] = _utc_timestamp(instant)
+                        oldest_instants[severity] = instant
+        return oldest
+
     def _rule_severity_total(self, key: str) -> dict[str, int] | None:
         values = [result.results.get(key) for result in self.results]
         available = [value for value in values if value is not None]
@@ -470,6 +538,9 @@ class SecurityCollectionReport:
             "dependabot_alerts": self._total("dependabot_alerts"),
             "dependabot_alerts_by_severity": self._severity_total(
                 "dependabot_alerts_by_severity"
+            ),
+            "oldest_dependabot_alert_created_at_by_severity": self._severity_timestamp_minimum(
+                "oldest_dependabot_alert_created_at_by_severity"
             ),
             "code_scanning_alerts": self._total("code_scanning_alerts"),
             "code_scanning_alerts_by_security_severity": self._severity_total(
@@ -523,6 +594,14 @@ class SecurityCollectionReport:
                     _fmt(
                         "  Dependabot severity:",
                         _result_severity(result, "dependabot_alerts_by_severity"),
+                    ),
+                    _fmt(
+                        "  Dependabot oldest alerts:",
+                        _display_severity_timestamps(
+                            result.results.get(
+                                "oldest_dependabot_alert_created_at_by_severity"
+                            )
+                        ),
                     ),
                     _fmt(
                         "  Code scanning alerts:",
@@ -603,6 +682,12 @@ class SecurityCollectionReport:
             _fmt(
                 "Dependabot severity:",
                 _display_severity(summary["dependabot_alerts_by_severity"]),
+            ),
+            _fmt(
+                "Dependabot oldest alerts:",
+                _display_severity_timestamps(
+                    summary["oldest_dependabot_alert_created_at_by_severity"]
+                ),
             ),
             _fmt("Code scanning alerts:", _display(summary["code_scanning_alerts"])),
             _fmt(
@@ -700,6 +785,15 @@ def _display_severity(value: dict[str, int] | None) -> str:
         return "N/A"
     return " ".join(
         f"{severity[0].upper()}{value[severity]}" for severity in _SEVERITY_KEYS
+    )
+
+
+def _display_severity_timestamps(value: object) -> str:
+    if not isinstance(value, dict):
+        return "N/A"
+    return " ".join(
+        f"{severity[0].upper()}:{value.get(severity) or '-'}"
+        for severity in _SEVERITY_KEYS
     )
 
 

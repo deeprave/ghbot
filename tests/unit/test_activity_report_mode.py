@@ -162,7 +162,14 @@ def test_activity_collection_renders_plain_table_and_json_with_unavailability():
                 "open_count": 1,
                 "oldest_open_created_at": "2026-10-01T00:00:00Z",
             },
-            "dependabot_pull_requests": {"open": 1, "merged": 1, "ignored": 1},
+            "dependabot_pull_requests": {
+                "open": 1,
+                "merged": 1,
+                "ignored": 1,
+                "oldest_open_created_at": "2026-09-01T00:00:00Z",
+                "latest_merged_at": "2026-11-10T00:00:00Z",
+                "latest_closed_without_merge_at": "2026-11-12T00:00:00Z",
+            },
             "dependabot_abandonment_notice": {
                 "number": 5,
                 "url": "https://example.test/pull/5",
@@ -184,6 +191,18 @@ def test_activity_collection_renders_plain_table_and_json_with_unavailability():
                         "last_failure_at": "2026-11-28T02:19:09Z",
                     }
                 ],
+                "failure_branches": {
+                    "default_branch": {
+                        "count": 1,
+                        "last_failure_at": "2026-11-28T02:19:09Z",
+                        "workflows": [],
+                    },
+                    "non_default_branches": {
+                        "count": 2,
+                        "last_failure_at": "2026-11-28T02:11:15Z",
+                        "workflows": [],
+                    },
+                },
             },
         }
     )
@@ -209,9 +228,11 @@ def test_activity_collection_renders_plain_table_and_json_with_unavailability():
         in report.render("plain")
     )
     assert "oldest open 2026-10-01T00:00:00Z" in report.render("plain")
-    assert "Dependabot pull requests: open 1, merged 1, ignored 1" in report.render(
-        "plain"
-    )
+    assert (
+        "Dependabot pull requests: open 1, merged 1, ignored 1; "
+        "oldest open 2026-09-01T00:00:00Z; latest merged 2026-11-10T00:00:00Z; "
+        "latest closed 2026-11-12T00:00:00Z"
+    ) in report.render("plain")
     assert "Dependabot abandonment notice: #5" in report.render("plain")
     assert (
         "Workflow health:\n"
@@ -225,6 +246,9 @@ def test_activity_collection_renders_plain_table_and_json_with_unavailability():
         "      Last: 2026-11-28T02:19:09Z\n"
         "      By workflow:\n"
         "        Dependabot Auto-Merge: 3; last 2026-11-28T02:19:09Z"
+        "\n    Failures by branch:"
+        "\n      Default branch: 1; last 2026-11-28T02:19:09Z"
+        "\n      Non-default branches: 2; last 2026-11-28T02:11:15Z"
     ) in report.render("plain")
     assert "{'latest_conclusion'" not in report.render("plain")
     table = report.render("table")
@@ -233,7 +257,7 @@ def test_activity_collection_renders_plain_table_and_json_with_unavailability():
     assert json.loads(report.render("json")) == document
 
 
-def test_activity_plain_output_omits_failures_when_the_activity_period_is_clean():
+def test_activity_plain_output_shows_clean_branch_categories():
     result = RepoResult(owner="acme", repo="api")
     result.results["workflow"] = {
         "latest_conclusion": "success",
@@ -245,9 +269,24 @@ def test_activity_plain_output_omits_failures_when_the_activity_period_is_clean(
         "last_success_at": "2026-11-28T02:30:51Z",
         "last_failure_at": None,
         "failure_workflows": [],
+        "failure_branches": {
+            "default_branch": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
+            "non_default_branches": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
+        },
     }
 
     plain = ActivityCollectionReport([result]).render("plain")
 
     assert "    Success:" in plain
     assert "Failures (activity period):" not in plain
+    assert "    Failures by branch:" in plain
+    assert "      Default branch: 0; last none" in plain
+    assert "      Non-default branches: 0; last none" in plain

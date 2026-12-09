@@ -80,6 +80,9 @@ Dependabot `moderate` normalizes to `medium`. Code scanning uses a security seve
 otherwise its diagnostic rule severity, so the two code-scanning breakdowns sum to the unchanged
 total. A breakdown is `null` when its paired metric is unavailable. Secret-scanning remains
 total-only because GitHub provides no severity for its alerts.
+Dependabot security results also include the oldest alert `created_at` for each severity; empty
+severity categories are `null`, and collection summaries use the oldest available alert across
+repositories.
 
 ### `issues` — open issues and pull requests
 
@@ -153,6 +156,9 @@ Settings is intentionally standalone: it has no table format and is not included
 Reports commit and release recency, contributors, pull-request and issue lifecycles, Dependabot
 maintenance signals, and bounded workflow health. `--since` and `--stale-days` default to 30 days.
 Dependabot abandonment detection searches to `--depth 100` by default; `--depth 0` is unlimited.
+Activity JSON and plain output include oldest-open, latest-merged, and latest-closed-without-merge
+Dependabot PR timestamps. Workflow failures distinguish the default branch from non-default
+branches; the latter includes PR branches without claiming every run belongs to a PR.
 
 ```console
 uvx ghbot --owner acme activity [--plain | --table | --json] [--since TIMESTAMP] [--stale-days DAYS] [--depth N] [--output FILE]

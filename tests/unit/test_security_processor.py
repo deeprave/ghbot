@@ -69,7 +69,9 @@ def _make_gh(
     prs = [] if prs is None else prs
     check_runs = [] if check_runs is None else check_runs
     dependabot_items = (
-        [{}] * dependabot if dependabot_items is None else dependabot_items
+        [{"created_at": "2026-01-01T00:00:00Z"}] * dependabot
+        if dependabot_items is None
+        else dependabot_items
     )
     code_scanning_items = (
         [{}] * code_scanning if code_scanning_items is None else code_scanning_items
@@ -170,11 +172,23 @@ class TestSecurityRepoProcessorHappyPath:
         processor, _ = _make_processor(
             _make_gh(
                 dependabot_items=[
-                    {"security_advisory": {"severity": "critical"}},
-                    {"security_advisory": {"severity": "high"}},
-                    {"security_advisory": {"severity": "moderate"}},
-                    {"security_advisory": {"severity": "unexpected"}},
-                    {},
+                    {
+                        "security_advisory": {"severity": "critical"},
+                        "created_at": "2026-09-01T00:00:00Z",
+                    },
+                    {
+                        "security_advisory": {"severity": "high"},
+                        "created_at": "2026-10-01T00:00:00Z",
+                    },
+                    {
+                        "security_advisory": {"severity": "moderate"},
+                        "created_at": "2026-08-01T00:00:00Z",
+                    },
+                    {
+                        "security_advisory": {"severity": "unexpected"},
+                        "created_at": "2026-07-01T00:00:00Z",
+                    },
+                    {"created_at": "2026-06-01T00:00:00Z"},
                 ]
             )
         )
@@ -188,6 +202,29 @@ class TestSecurityRepoProcessorHappyPath:
             "low": 0,
             "other": 2,
         }
+        assert result.results["oldest_dependabot_alert_created_at_by_severity"] == {
+            "critical": "2026-09-01T00:00:00Z",
+            "high": "2026-10-01T00:00:00Z",
+            "medium": "2026-08-01T00:00:00Z",
+            "low": None,
+            "other": "2026-06-01T00:00:00Z",
+        }
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("alert", [{}, {"created_at": "not-a-timestamp"}])
+    async def test_malformed_dependabot_alert_timestamp_is_recoverably_unavailable(
+        self, alert
+    ):
+        processor, _ = _make_processor(_make_gh(dependabot_items=[alert]))
+
+        with patch("ghbot.modes.security.github_api_call", _passthrough):
+            result = await processor.run()
+
+        assert result.status == "partial"
+        assert result.results["dependabot_alerts"] is None
+        assert result.results["dependabot_alerts_by_severity"] is None
+        assert result.results["oldest_dependabot_alert_created_at_by_severity"] is None
+        assert result.unavailable["dependabot_alerts"].reason == "error"
 
     @pytest.mark.anyio
     async def test_run_stores_code_scanning_severity_breakdown(self):
@@ -225,9 +262,18 @@ class TestSecurityRepoProcessorHappyPath:
         processor, _ = _make_processor(
             _make_gh(
                 dependabot_items=[
-                    {"security_advisory": {"severity": "low"}},
-                    {"security_advisory": {"severity": "medium"}},
-                    {"security_advisory": {"severity": "high"}},
+                    {
+                        "security_advisory": {"severity": "low"},
+                        "created_at": "2026-01-01T00:00:00Z",
+                    },
+                    {
+                        "security_advisory": {"severity": "medium"},
+                        "created_at": "2026-01-01T00:00:00Z",
+                    },
+                    {
+                        "security_advisory": {"severity": "high"},
+                        "created_at": "2026-01-01T00:00:00Z",
+                    },
                 ]
             )
         )
@@ -534,7 +580,7 @@ class TestSecurityRepoProcessorNotFound:
 
                 return _fail()
             if "dependabot" in url:
-                return _aiter(*[{}] * 2)
+                return _aiter(*[{"created_at": "2026-01-01T00:00:00Z"}] * 2)
             if "code-scanning" in url:
                 return _aiter(*[{}] * 1)
             if "secret-scanning" in url:
@@ -618,7 +664,7 @@ class TestSecurityRepoProcessorApiError:
 
                 return _fail()
             if "dependabot" in url:
-                return _aiter(*[{}] * 2)
+                return _aiter(*[{"created_at": "2026-01-01T00:00:00Z"}] * 2)
             if "code-scanning" in url:
                 return _aiter(*[{}] * 1)
             if "secret-scanning" in url:

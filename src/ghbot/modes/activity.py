@@ -73,7 +73,7 @@ _ACTIVITY_PULL_REQUESTS_QUERY = """
 query ActivityPullRequests($owner: String!, $repo: String!, $after: String) {
   repository(owner: $owner, name: $repo) {
     pullRequests(first: 100, after: $after, states: [OPEN, CLOSED, MERGED]) {
-      nodes { number state author { login } createdAt updatedAt mergedAt url }
+      nodes { number state author { login } createdAt updatedAt mergedAt closedAt url }
       pageInfo { hasNextPage endCursor }
     }
   }
@@ -105,6 +105,11 @@ def _parse_since(value: str) -> datetime:
     if parsed.tzinfo is None:
         raise ValueError("--since must be an ISO-8601 timestamp with an offset")
     return parsed.astimezone(UTC)
+
+
+def _utc_timestamp(value: str) -> str:
+    """Normalise an offset-aware ISO-8601 instant to canonical UTC/Z text."""
+    return _parse_since(value).isoformat().replace("+00:00", "Z")
 
 
 def _activity_window_start(value: str | None, now: datetime) -> datetime:
@@ -491,6 +496,11 @@ class ActivityRepoProcessor:
         seen_cursors: set[str] = set()
         counts = {"opened": 0, "merged": 0, "closed_without_merge": 0}
         dependabot_counts = {"open": 0, "merged": 0, "ignored": 0}
+        dependabot_records: dict[str, list[dict[str, object]]] = {
+            "open": [],
+            "merged": [],
+            "ignored": [],
+        }
         open_records: list[dict[str, object]] = []
         latest_merged: dict[str, object] | None = None
         dependabot_candidates: list[dict[str, object]] = []
@@ -512,6 +522,7 @@ class ActivityRepoProcessor:
                     category = _pull_request_category(record)
                     if category is not None:
                         dependabot_counts[category] += 1
+                        dependabot_records[category].append(record)
                         dependabot_candidates.append(record)
                     state = record["state"]
                     if state == "OPEN":
@@ -574,7 +585,27 @@ class ActivityRepoProcessor:
                 if latest_merged is not None
                 else None
             )
-            result.results["dependabot_pull_requests"] = dependabot_counts
+            oldest_dependabot_open = _oldest_record(
+                dependabot_records["open"], "created_at"
+            )
+            latest_dependabot_merged = _latest_record(
+                dependabot_records["merged"], "merged_at"
+            )
+            latest_dependabot_ignored = _latest_record(
+                dependabot_records["ignored"], "closed_at"
+            )
+            result.results["dependabot_pull_requests"] = {
+                **dependabot_counts,
+                "oldest_open_created_at": _record_value(
+                    oldest_dependabot_open, "created_at"
+                ),
+                "latest_merged_at": _record_value(
+                    latest_dependabot_merged, "merged_at"
+                ),
+                "latest_closed_without_merge_at": _record_value(
+                    latest_dependabot_ignored, "closed_at"
+                ),
+            }
             self._pull_requests_collected = True
         except (GitHubPrimaryRateLimitError, GitHubSecondaryRateLimitError):
             raise
@@ -701,6 +732,7 @@ class ActivityRepoProcessor:
                 )
                 if self._options.since is not None
                 else _activity_window_start(None, datetime.now(UTC)),
+                result.results.get("default_branch"),
             )
         except (GitHubPrimaryRateLimitError, GitHubSecondaryRateLimitError):
             raise
@@ -767,6 +799,7 @@ def _pull_request_record(node: object) -> dict[str, object]:
     created_at = node.get("createdAt")
     updated_at = node.get("updatedAt")
     merged_at = node.get("mergedAt")
+    closed_at = node.get("closedAt")
     url = node.get("url")
     if (
         not isinstance(number, int)
@@ -775,12 +808,15 @@ def _pull_request_record(node: object) -> dict[str, object]:
         or not isinstance(updated_at, str)
         or not isinstance(url, str)
         or (merged_at is not None and not isinstance(merged_at, str))
+        or (closed_at is not None and not isinstance(closed_at, str))
     ):
         raise GitHubApiError("activity pull-request response is malformed")
-    _parse_since(created_at)
-    _parse_since(updated_at)
+    created_at = _utc_timestamp(created_at)
+    updated_at = _utc_timestamp(updated_at)
     if merged_at is not None:
-        _parse_since(merged_at)
+        merged_at = _utc_timestamp(merged_at)
+    if closed_at is not None:
+        closed_at = _utc_timestamp(closed_at)
     author = node.get("author")
     login = author.get("login") if isinstance(author, Mapping) else None
     return {
@@ -790,6 +826,7 @@ def _pull_request_record(node: object) -> dict[str, object]:
         "created_at": created_at,
         "updated_at": updated_at,
         "merged_at": merged_at,
+        "closed_at": closed_at,
         "url": url,
     }
 
@@ -804,6 +841,35 @@ def _pull_request_category(record: Mapping[str, object]) -> str | None:
     if state == "MERGED":
         return "merged"
     return "ignored"
+
+
+def _oldest_record(
+    records: list[dict[str, object]], timestamp_key: str
+) -> dict[str, object] | None:
+    """Return the record with the earliest available timestamp."""
+    candidates = [record for record in records if record.get(timestamp_key) is not None]
+    return (
+        min(candidates, key=lambda record: str(record[timestamp_key]))
+        if candidates
+        else None
+    )
+
+
+def _latest_record(
+    records: list[dict[str, object]], timestamp_key: str
+) -> dict[str, object] | None:
+    """Return the record with the latest available timestamp."""
+    candidates = [record for record in records if record.get(timestamp_key) is not None]
+    return (
+        max(candidates, key=lambda record: str(record[timestamp_key]))
+        if candidates
+        else None
+    )
+
+
+def _record_value(record: Mapping[str, object] | None, key: str) -> object:
+    """Return a projected timestamp or null when no matching record exists."""
+    return record.get(key) if record is not None else None
 
 
 def _pull_request_comments_connection(data: object) -> Mapping[str, object]:
@@ -853,7 +919,7 @@ def _graphql_error_reason(error: GitHubGraphQLPartialDataError) -> UnavailableRe
 
 
 def _workflow_metrics(
-    runs: list[Mapping[str, object]], window_start: datetime
+    runs: list[Mapping[str, object]], window_start: datetime, default_branch: object
 ) -> dict[str, object]:
     """Project the most recent bounded completed workflow-run set."""
     projected: list[dict[str, object]] = []
@@ -863,6 +929,7 @@ def _workflow_metrics(
         name = run.get("name")
         url = run.get("html_url")
         attempt = run.get("run_attempt")
+        head_branch = run.get("head_branch")
         if (
             not isinstance(conclusion, str)
             or not isinstance(completed_at, str)
@@ -879,6 +946,7 @@ def _workflow_metrics(
                 "completed_at": completed_at,
                 "url": url,
                 "attempt": attempt,
+                "head_branch": head_branch,
             }
         )
     projected.sort(key=lambda run: str(run["completed_at"]), reverse=True)
@@ -914,6 +982,24 @@ def _workflow_metrics(
         key=lambda group: str(group["last_failure_at"]),
         reverse=True,
     )
+    branch_failures = None
+    if isinstance(default_branch, str):
+        branch_failures = {
+            "default_branch": _workflow_failure_group(
+                [
+                    run
+                    for run in period_failures
+                    if run.get("head_branch") == default_branch
+                ]
+            ),
+            "non_default_branches": _workflow_failure_group(
+                [
+                    run
+                    for run in period_failures
+                    if run.get("head_branch") != default_branch
+                ]
+            ),
+        }
     return {
         "latest_conclusion": latest["conclusion"] if latest is not None else None,
         "latest_attempt": (
@@ -928,6 +1014,30 @@ def _workflow_metrics(
         "last_success_at": successes[0]["completed_at"] if successes else None,
         "last_failure_at": failures[0]["completed_at"] if failures else None,
         "failure_workflows": grouped_failures,
+        "failure_branches": branch_failures,
+    }
+
+
+def _workflow_failure_group(runs: list[dict[str, object]]) -> dict[str, object]:
+    groups: dict[str, dict[str, object]] = {}
+    for run in runs:
+        name = str(run["name"])
+        group = groups.setdefault(
+            name, {"name": name, "count": 0, "last_failure_at": run["completed_at"]}
+        )
+        count = group.get("count")
+        if not isinstance(count, int):
+            raise GitHubApiError("workflow branch failure group has an invalid count")
+        group["count"] = count + 1
+    workflows = sorted(
+        groups.values(), key=lambda group: str(group["last_failure_at"]), reverse=True
+    )
+    return {
+        "count": len(runs),
+        "last_failure_at": max(
+            (str(run["completed_at"]) for run in runs), default=None
+        ),
+        "workflows": workflows,
     }
 
 
@@ -1132,11 +1242,18 @@ def _abandonment_plain(result: RepoResult) -> object:
 def _dependabot_pull_requests_plain(result: RepoResult) -> object:
     value = result.results.get("dependabot_pull_requests")
     if isinstance(value, Mapping):
-        return "open {open}, merged {merged}, ignored {ignored}".format(
+        summary = "open {open}, merged {merged}, ignored {ignored}".format(
             open=value.get("open"),
             merged=value.get("merged"),
             ignored=value.get("ignored"),
         )
+        dates = (
+            ("oldest open", value.get("oldest_open_created_at")),
+            ("latest merged", value.get("latest_merged_at")),
+            ("latest closed", value.get("latest_closed_without_merge_at")),
+        )
+        available = [f"{label} {timestamp}" for label, timestamp in dates if timestamp]
+        return f"{summary}; " + "; ".join(available) if available else summary
     return display_metric(result, "dependabot_pull_requests", value)
 
 
@@ -1162,36 +1279,50 @@ def _workflow_plain(result: RepoResult) -> object:
         if isinstance(failure_groups, list)
         else []
     )
-    if not groups:
-        return "\n".join(lines)
-
-    activity_failure_count = sum(
-        group.get("count", 0) for group in groups if isinstance(group.get("count"), int)
-    )
-    latest_failure = max(
-        (str(group.get("last_failure_at", "")) for group in groups), default="none"
-    )
-    activity_successes = value.get("activity_success_count")
-    eligible = (
-        activity_successes + activity_failure_count
-        if isinstance(activity_successes, int)
-        else 0
-    )
-    failure_rate = _percentage(activity_failure_count / eligible) if eligible else "N/A"
-    lines.extend(
-        [
-            "    Failures (activity period):",
-            f"      Rate: {failure_rate}",
-            f"      Count: {activity_failure_count}",
-            f"      Last: {latest_failure}",
-            "      By workflow:",
-        ]
-    )
-    lines.extend(
-        f"        {group.get('name', 'unknown')}: {group.get('count', 0)}; "
-        f"last {group.get('last_failure_at', 'unknown')}"
-        for group in groups
-    )
+    if groups:
+        activity_failure_count = sum(
+            group.get("count", 0)
+            for group in groups
+            if isinstance(group.get("count"), int)
+        )
+        latest_failure = max(
+            (str(group.get("last_failure_at", "")) for group in groups), default="none"
+        )
+        activity_successes = value.get("activity_success_count")
+        eligible = (
+            activity_successes + activity_failure_count
+            if isinstance(activity_successes, int)
+            else 0
+        )
+        failure_rate = (
+            _percentage(activity_failure_count / eligible) if eligible else "N/A"
+        )
+        lines.extend(
+            [
+                "    Failures (activity period):",
+                f"      Rate: {failure_rate}",
+                f"      Count: {activity_failure_count}",
+                f"      Last: {latest_failure}",
+                "      By workflow:",
+            ]
+        )
+        lines.extend(
+            f"        {group.get('name', 'unknown')}: {group.get('count', 0)}; "
+            f"last {group.get('last_failure_at', 'unknown')}"
+            for group in groups
+        )
+    branches = value.get("failure_branches")
+    if isinstance(branches, Mapping):
+        lines.append("    Failures by branch:")
+        for label, branch in (
+            ("Default branch", branches.get("default_branch")),
+            ("Non-default branches", branches.get("non_default_branches")),
+        ):
+            if isinstance(branch, Mapping):
+                lines.append(
+                    f"      {label}: {branch.get('count', 0)}; "
+                    f"last {branch.get('last_failure_at') or 'none'}"
+                )
     return "\n".join(lines)
 
 

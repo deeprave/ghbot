@@ -5,7 +5,12 @@ from contextlib import asynccontextmanager
 import pytest
 
 from ghbot.errors import GitHubGraphQLPartialDataError
-from ghbot.modes.activity import ActivityRepoProcessor
+from ghbot.modes.activity import (
+    ActivityRepoProcessor,
+    _latest_record,
+    _oldest_record,
+    _pull_request_record,
+)
 
 
 class Monitor:
@@ -123,6 +128,7 @@ async def test_collects_paginated_pull_request_lifecycle_and_stale_metrics(monke
                                     "createdAt": "2026-09-01T00:00:00Z",
                                     "updatedAt": "2026-10-01T00:00:00Z",
                                     "mergedAt": None,
+                                    "closedAt": None,
                                     "url": "https://example.test/pull/1",
                                 },
                                 {
@@ -132,6 +138,7 @@ async def test_collects_paginated_pull_request_lifecycle_and_stale_metrics(monke
                                     "createdAt": "2026-11-01T00:00:00Z",
                                     "updatedAt": "2026-11-25T00:00:00Z",
                                     "mergedAt": None,
+                                    "closedAt": None,
                                     "url": "https://example.test/pull/2",
                                 },
                             ],
@@ -150,6 +157,7 @@ async def test_collects_paginated_pull_request_lifecycle_and_stale_metrics(monke
                                 "createdAt": "2026-08-01T00:00:00Z",
                                 "updatedAt": "2026-08-02T00:00:00Z",
                                 "mergedAt": "2026-08-02T00:00:00Z",
+                                "closedAt": "2026-08-02T00:00:00Z",
                                 "url": "https://example.test/pull/3",
                             },
                             {
@@ -159,6 +167,7 @@ async def test_collects_paginated_pull_request_lifecycle_and_stale_metrics(monke
                                 "createdAt": "2026-07-01T00:00:00Z",
                                 "updatedAt": "2026-07-03T00:00:00Z",
                                 "mergedAt": None,
+                                "closedAt": "2026-07-03T00:00:00Z",
                                 "url": "https://example.test/pull/4",
                             },
                         ],
@@ -194,7 +203,68 @@ async def test_collects_paginated_pull_request_lifecycle_and_stale_metrics(monke
         "open": 1,
         "merged": 1,
         "ignored": 1,
+        "oldest_open_created_at": "2026-09-01T00:00:00Z",
+        "latest_merged_at": "2026-08-02T00:00:00Z",
+        "latest_closed_without_merge_at": "2026-07-03T00:00:00Z",
     }
+
+
+def test_dependabot_lifecycle_timestamp_selection_normalises_mixed_offsets():
+    older = _pull_request_record(
+        {
+            "number": 1,
+            "state": "OPEN",
+            "author": {"login": "dependabot"},
+            "createdAt": "2026-09-01T00:00:00+10:00",
+            "updatedAt": "2026-09-01T00:00:00+10:00",
+            "mergedAt": None,
+            "closedAt": None,
+            "url": "https://example.test/pull/1",
+        }
+    )
+    newer = _pull_request_record(
+        {
+            "number": 2,
+            "state": "OPEN",
+            "author": {"login": "dependabot"},
+            "createdAt": "2026-08-31T15:00:00Z",
+            "updatedAt": "2026-08-31T15:00:00Z",
+            "mergedAt": None,
+            "closedAt": None,
+            "url": "https://example.test/pull/2",
+        }
+    )
+    earlier_merge = _pull_request_record(
+        {
+            "number": 3,
+            "state": "MERGED",
+            "author": {"login": "dependabot"},
+            "createdAt": "2026-08-01T00:00:00Z",
+            "updatedAt": "2026-08-01T00:00:00Z",
+            "mergedAt": "2026-08-02T00:00:00+10:00",
+            "closedAt": "2026-08-02T00:00:00+10:00",
+            "url": "https://example.test/pull/3",
+        }
+    )
+    later_merge = _pull_request_record(
+        {
+            "number": 4,
+            "state": "MERGED",
+            "author": {"login": "dependabot"},
+            "createdAt": "2026-08-01T00:00:00Z",
+            "updatedAt": "2026-08-01T00:00:00Z",
+            "mergedAt": "2026-08-01T15:00:00Z",
+            "closedAt": "2026-08-01T15:00:00Z",
+            "url": "https://example.test/pull/4",
+        }
+    )
+
+    assert _oldest_record([older, newer], "created_at")["created_at"] == (
+        "2026-08-31T14:00:00Z"
+    )
+    assert _latest_record([earlier_merge, later_merge], "merged_at")["merged_at"] == (
+        "2026-08-01T15:00:00Z"
+    )
 
 
 @pytest.mark.anyio
@@ -337,6 +407,7 @@ async def test_collects_bounded_workflow_health(monkeypatch):
                     yield {
                         "name": "test",
                         "conclusion": "failure",
+                        "head_branch": "main",
                         "updated_at": "2026-11-28T00:00:00Z",
                         "html_url": "https://example.test/runs/1",
                         "run_attempt": 2,
@@ -365,6 +436,7 @@ async def test_collects_bounded_workflow_health(monkeypatch):
                     yield {
                         "name": "test",
                         "conclusion": "failure",
+                        "head_branch": "feature/fix",
                         "updated_at": "2026-11-26T00:00:00Z",
                         "html_url": "https://example.test/runs/6",
                         "run_attempt": 1,
@@ -408,6 +480,30 @@ async def test_collects_bounded_workflow_health(monkeypatch):
                 "last_failure_at": "2026-11-28T00:00:00Z",
             }
         ],
+        "failure_branches": {
+            "default_branch": {
+                "count": 1,
+                "last_failure_at": "2026-11-28T00:00:00Z",
+                "workflows": [
+                    {
+                        "name": "test",
+                        "count": 1,
+                        "last_failure_at": "2026-11-28T00:00:00Z",
+                    }
+                ],
+            },
+            "non_default_branches": {
+                "count": 1,
+                "last_failure_at": "2026-11-26T00:00:00Z",
+                "workflows": [
+                    {
+                        "name": "test",
+                        "count": 1,
+                        "last_failure_at": "2026-11-26T00:00:00Z",
+                    }
+                ],
+            },
+        },
     }
 
 
