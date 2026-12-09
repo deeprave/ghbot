@@ -11,7 +11,7 @@ All notable changes to ghbot are documented in this file.
 
 ### Changed
 
-- Activity and security reports now use version 1.1 JSON schemas; version 1.0 remains available.
+- Activity and security reports now use version 1.1 JSON schemas.
 
 ## [1.2.0] - 2026-12-08
 

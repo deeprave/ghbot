@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "approved",
   "created_at": 1796845404,
   "activated_at": 1796846739,
   "progress": {"completed": 4, "total": 4},
@@ -15,5 +15,6 @@
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1796847787
+  "updated_at": 1796850086,
+  "revision_note": "Current schemas do not provide archival validation; obsolete activity and security 1.0 resources are removed rather than retained."
 }

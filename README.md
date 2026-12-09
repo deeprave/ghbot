@@ -202,8 +202,8 @@ The versioned schema resources have `$id` values. Reports themselves retain thei
 shapes; `$id` is not added to a report instance. The current resource identifiers are
 `ghbot://schemas/security/1.1.json`, `ghbot://schemas/issues/1.0.json`,
 `ghbot://schemas/drift/1.0.json`, `ghbot://schemas/settings/1.0.json`, and
-`ghbot://schemas/activity/1.1.json`. The prior activity and security 1.0 resources remain
-installed for consumers that need their published contracts.
+`ghbot://schemas/activity/1.1.json`. Installed resources describe current report output; consumers
+that retain historical data also retain the matching schema resource.
 
 Retrieve one installed schema from the command line by report identity or exact canonical ID:
 
@@ -215,8 +215,8 @@ ghbot --schema --list
 
 The command reads packaged resources locally through the public registry; it does not authenticate,
 scan repositories, or dereference `ghbot:` IDs over the network. A report name selects its current
-schema; `--id` selects an exact version. `--list` returns every installed schema, including
-retained historic resources, as a JSON list of `name` and `id` values.
+schema; `--id` selects an exact installed version. `--list` returns every installed current schema
+as a JSON list of `name` and `id` values.
 
 Library consumers resolve installed schemas through `ghbot.schemas`, rather than dereferencing the
 custom URI:
