@@ -116,6 +116,7 @@ async def test_collects_paginated_pull_request_lifecycle_and_stale_metrics(monke
         async def graphql(self, query: str, **variables):
             if "ActivityPullRequests" not in query:
                 return await super().graphql(query, **variables)
+            assert "closedAt" in query
             if variables["after"] is None:
                 return {
                     "repository": {
@@ -442,6 +443,13 @@ async def test_collects_bounded_workflow_health(monkeypatch):
                         "run_attempt": 1,
                     }
                     yield {
+                        "name": "unknown branch",
+                        "conclusion": "failure",
+                        "updated_at": "2026-11-25T00:00:00Z",
+                        "html_url": "https://example.test/runs/8",
+                        "run_attempt": 1,
+                    }
+                    yield {
                         "name": "old failure",
                         "conclusion": "failure",
                         "updated_at": "2026-10-25T00:00:00Z",
@@ -467,9 +475,9 @@ async def test_collects_bounded_workflow_health(monkeypatch):
     assert result.results["workflow"] == {
         "latest_conclusion": "failure",
         "latest_attempt": 2,
-        "success_rate": 2 / 5,
+        "success_rate": 2 / 6,
         "success_count": 2,
-        "failure_count": 3,
+        "failure_count": 4,
         "activity_success_count": 1,
         "last_success_at": "2026-11-27T00:00:00Z",
         "last_failure_at": "2026-11-28T00:00:00Z",
@@ -478,7 +486,12 @@ async def test_collects_bounded_workflow_health(monkeypatch):
                 "name": "test",
                 "count": 2,
                 "last_failure_at": "2026-11-28T00:00:00Z",
-            }
+            },
+            {
+                "name": "unknown branch",
+                "count": 1,
+                "last_failure_at": "2026-11-25T00:00:00Z",
+            },
         ],
         "failure_branches": {
             "default_branch": {
@@ -500,6 +513,17 @@ async def test_collects_bounded_workflow_health(monkeypatch):
                         "name": "test",
                         "count": 1,
                         "last_failure_at": "2026-11-26T00:00:00Z",
+                    }
+                ],
+            },
+            "unknown_branch": {
+                "count": 1,
+                "last_failure_at": "2026-11-25T00:00:00Z",
+                "workflows": [
+                    {
+                        "name": "unknown branch",
+                        "count": 1,
+                        "last_failure_at": "2026-11-25T00:00:00Z",
                     }
                 ],
             },
@@ -563,6 +587,65 @@ async def test_partial_core_graphql_response_retains_unaffected_activity(monkeyp
 
 
 @pytest.mark.anyio
+async def test_partial_default_branch_commit_data_retains_branch_for_workflow_classification(
+    monkeypatch,
+):
+    class PartialDefaultBranchGitHub(ActivityGitHub):
+        async def graphql(self, query: str, **variables):
+            if "ActivityCore" in query:
+                data = await super().graphql(query, **variables)
+                data["repository"]["defaultBranchRef"]["target"] = None
+                return data
+            return await super().graphql(query, **variables)
+
+        def getiter(self, url: str, *, url_vars=None, iterable_key=None):
+            if url.endswith("/actions/runs?status=completed"):
+
+                async def workflow_runs():
+                    yield {
+                        "name": "test",
+                        "conclusion": "failure",
+                        "head_branch": "main",
+                        "updated_at": "2026-11-28T00:00:00+10:00",
+                        "html_url": "https://example.test/runs/1",
+                        "run_attempt": 1,
+                    }
+
+                return workflow_runs()
+            return super().getiter(url, url_vars=url_vars, iterable_key=iterable_key)
+
+    monkeypatch.setattr("ghbot.modes.activity.github_api_call", _passthrough)
+    result = await ActivityRepoProcessor(
+        "acme", "api", PartialDefaultBranchGitHub(), Monitor()
+    ).run()
+
+    assert result.results["default_branch_last_commit_at"] is None
+    assert result.results["workflow"]["failure_branches"] == {
+        "default_branch": {
+            "count": 1,
+            "last_failure_at": "2026-11-27T14:00:00Z",
+            "workflows": [
+                {
+                    "name": "test",
+                    "count": 1,
+                    "last_failure_at": "2026-11-27T14:00:00Z",
+                }
+            ],
+        },
+        "non_default_branches": {
+            "count": 0,
+            "last_failure_at": None,
+            "workflows": [],
+        },
+        "unknown_branch": {
+            "count": 0,
+            "last_failure_at": None,
+            "workflows": [],
+        },
+    }
+
+
+@pytest.mark.anyio
 async def test_missing_default_branch_preserves_release_and_issue_activity(monkeypatch):
     class NoDefaultBranchGitHub(ActivityGitHub):
         async def graphql(self, query: str, **variables):
@@ -610,6 +693,11 @@ async def test_malformed_pull_request_timestamp_is_scoped_to_pr_metrics(
                     "createdAt": "2026-11-01T00:00:00Z",
                     "updatedAt": "2026-11-02T00:00:00Z",
                     "mergedAt": ("2026-11-03T00:00:00Z" if state == "MERGED" else None),
+                    "closedAt": (
+                        "2026-11-03T00:00:00Z"
+                        if state in {"MERGED", "CLOSED"}
+                        else None
+                    ),
                     "url": "https://example.test/pull/1",
                 }
                 node[timestamp_field] = "not-a-timestamp"
@@ -632,6 +720,47 @@ async def test_malformed_pull_request_timestamp_is_scoped_to_pr_metrics(
     assert result.results["pull_requests"] is None
     assert result.unavailable["pull_requests"].reason == "error"
     assert result.results["latest_release"]["tag"] == "v1.0.0"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("state", "timestamp_field"),
+    [("MERGED", "mergedAt"), ("CLOSED", "closedAt")],
+)
+async def test_missing_state_required_dependabot_lifecycle_timestamp_is_unavailable(
+    monkeypatch, state, timestamp_field
+):
+    class MissingLifecycleTimestampGitHub(ActivityGitHub):
+        async def graphql(self, query: str, **variables):
+            if "ActivityPullRequests" in query:
+                node = {
+                    "number": 1,
+                    "state": state,
+                    "author": {"login": "dependabot"},
+                    "createdAt": "2026-11-01T00:00:00Z",
+                    "updatedAt": "2026-11-02T00:00:00Z",
+                    "mergedAt": "2026-11-03T00:00:00Z",
+                    "closedAt": "2026-11-03T00:00:00Z",
+                    "url": "https://example.test/pull/1",
+                }
+                node[timestamp_field] = None
+                return {
+                    "repository": {
+                        "pullRequests": {
+                            "nodes": [node],
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                        }
+                    }
+                }
+            return await super().graphql(query, **variables)
+
+    monkeypatch.setattr("ghbot.modes.activity.github_api_call", _passthrough)
+    result = await ActivityRepoProcessor(
+        "acme", "api", MissingLifecycleTimestampGitHub(), Monitor()
+    ).run()
+
+    assert result.results["dependabot_pull_requests"] is None
+    assert result.unavailable["dependabot_pull_requests"].reason == "error"
 
 
 @pytest.mark.anyio

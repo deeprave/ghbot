@@ -119,6 +119,11 @@ def test_activity_schema_requires_workflow_outcome_counts_and_failure_groups():
                 "last_failure_at": None,
                 "workflows": [],
             },
+            "unknown_branch": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
         },
     }
     document = ActivityCollectionReport([result]).document()
@@ -132,6 +137,7 @@ def test_activity_schema_requires_workflow_outcome_counts_and_failure_groups():
     "mutation",
     [
         lambda workflow: workflow.pop("failure_branches"),
+        lambda workflow: workflow["failure_branches"].pop("unknown_branch"),
         lambda workflow: workflow["failure_branches"]["default_branch"].update(
             {"workflows": [{"name": "test"}]}
         ),
@@ -156,6 +162,11 @@ def test_activity_schema_rejects_incomplete_branch_failure_groups(mutation):
                 "workflows": [],
             },
             "non_default_branches": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
+            "unknown_branch": {
                 "count": 0,
                 "last_failure_at": None,
                 "workflows": [],

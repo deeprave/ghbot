@@ -60,3 +60,11 @@
     and reporting them, with mixed-offset coverage.
   - [x] 10.2 Render zero-valued default- and non-default-branch failure categories for clean
     activity periods, with plain-output coverage.
+
+- [x] 11. Address accepted external review findings
+  - [x] 11.1 Normalise workflow completion times to UTC/Z; retain a valid default-branch name
+    when commit data is partial; and report default, non-default, and unknown branch groups with
+    their workflow breakdowns in JSON and plain output.
+  - [x] 11.2 Require state-specific lifecycle timestamps for counted Dependabot PR outcomes;
+    update the activity schema and documentation; and cover the `closedAt` projection,
+    incomplete lifecycle data, branch classification, and partial core data.

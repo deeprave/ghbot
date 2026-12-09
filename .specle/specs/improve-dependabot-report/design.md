@@ -21,7 +21,7 @@ ActivityRepoProcessor._fetch_pull_requests()
 
 ActivityRepoProcessor._fetch_core_activity() + _fetch_workflow_health()
   defaultBranchRef.name + Actions workflow-run head_branch
-    └─ classify failed runs as default or non-default branch
+    └─ classify failed runs as default, non-default, or unknown branch
        └─ branch failure groups in workflow result and activity schema/plain renderer
 
 SecurityRepoProcessor._fetch_dependabot_alerts()
@@ -38,8 +38,10 @@ Dependabot comments for an explicit stopped-monitoring message bounded by `--dep
 
 ### Activity
 
-Add `closedAt` to `_ACTIVITY_PULL_REQUESTS_QUERY` and validate it in the pull-request projection:
-it is a timestamp for `CLOSED` and `MERGED` nodes and may be null only where GitHub permits it.
+Add `closedAt` to `_ACTIVITY_PULL_REQUESTS_QUERY` and validate it in the pull-request projection.
+`mergedAt` is required for a `MERGED` node and `closedAt` is required for a `CLOSED` node; a
+missing or malformed state-required timestamp makes the complete Dependabot pull-request metric
+unavailable rather than emitting a non-zero category with a null date.
 The collection loop will retain only the following aggregate values, rather than individual PR
 payloads:
 
@@ -75,18 +77,25 @@ Retain the current overall workflow fields (`failure_count`, `last_failure_at`, 
     "count": 3,
     "last_failure_at": "2026-11-25T08:00:00Z",
     "workflows": [{"name": "Lint", "count": 3, "last_failure_at": "2026-11-25T08:00:00Z"}]
+  },
+  "unknown_branch": {
+    "count": 1,
+    "last_failure_at": "2026-11-26T08:00:00Z",
+    "workflows": [{"name": "Test", "count": 1, "last_failure_at": "2026-11-26T08:00:00Z"}]
   }
 }
 ```
 
-Store the default branch name transiently from the existing core GraphQL response. The workflow
-REST projection adds `head_branch`; a failure is in `default_branch` when that value equals the
-configured default branch, otherwise it is in `non_default_branches`. This is deliberately not
-called a pull-request bucket: a non-default run can also be triggered by a branch push or manual
-dispatch. Both branch groups use the current activity-window rule for their workflow-name
-breakdowns and retain zero/`null`/empty values when clean. The schema requires the branch mapping
-when workflow health is present and constrains every nested workflow entry to `name`, `count`, and
-`last_failure_at`.
+Store a valid default branch name transiently from the existing core GraphQL response before
+validating commit-specific fields. The workflow REST projection adds `head_branch`; a failure is
+in `default_branch` when a usable branch name equals the configured default branch, in
+`non_default_branches` when it is usable but differs, and in `unknown_branch` when it is absent or
+unusable. This is deliberately not called a pull-request bucket: a non-default run can also be
+triggered by a branch push or manual dispatch. Workflow completion timestamps are normalised to
+UTC/Z before grouping. All three branch groups use the current activity-window rule for their
+workflow-name breakdowns and retain zero/`null`/empty values when clean. The schema requires the
+branch mapping when workflow health is present and constrains every nested workflow entry to
+`name`, `count`, and `last_failure_at`.
 
 ### Security
 
@@ -137,8 +146,9 @@ and then compared. No raw alert payload or comment body is retained or logged.
 
 - Activity JSON includes the expanded `dependabot_pull_requests` mapping. Plain output renders
   counts and their available lifecycle timestamps on the Dependabot line or its indented
-  continuation. It renders default-branch and non-default-branch workflow categories as distinct
-  nested groups, including zero-valued clean categories. The compact activity table remains
+  continuation. It renders default-branch, non-default-branch, and unknown-branch workflow
+  categories as distinct nested groups, including each group's workflow-name breakdown and
+  zero-valued clean categories. The compact activity table remains
   unchanged.
 - Security JSON includes the timestamp map in every repository result and summary. Plain output
   keeps the existing severity-count line and adds an explicit oldest-alert-by-severity line using
@@ -151,9 +161,10 @@ and then compared. No raw alert payload or comment body is retained or logged.
 - Activity processor: mixed Dependabot/non-Dependabot states across pages; earliest open,
   latest merged, latest closed-without-merge, empty category values, and mixed-offset UTC/Z
   normalisation; query and unavailable behaviour.
-- Workflow processor and rendering: mixed default/non-default failures, zero-count groups,
-  activity-window workflow breakdowns, unavailable branch classification, JSON/plain labels, and
-  unchanged overall workflow totals.
+- Workflow processor and rendering: mixed default/non-default/unknown failures, zero-count
+  groups, UTC/Z completion timestamps, activity-window workflow breakdowns, preservation of a
+  valid default branch name when commit data is partial, JSON/plain labels, and unchanged overall
+  workflow totals.
 - Activity rendering and schema: expanded mapping in JSON/plain output and schema validation.
 - Security processor: mixed severities including `moderate` and `other`, earliest date selection,
   mixed-offset UTC/Z normalisation, zero categories, and paired unavailable data.

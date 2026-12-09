@@ -20,8 +20,8 @@ Extend the activity report's Dependabot statistics with these lifecycle timestam
 Extend the security report with the existing Dependabot alert severity counts and the validated
 oldest alert `created_at` for every severity category.
 
-Split workflow failures between default-branch and non-default-branch runs so default-branch
-failures are immediately distinguishable.
+Split workflow failures between default-branch, non-default-branch, and unknown-branch runs so
+default-branch failures are immediately distinguishable without mislabelling incomplete metadata.
 
 ## Scope
 
@@ -37,8 +37,8 @@ failures are immediately distinguishable.
   output without adding API requests, while treating malformed required alert timestamps as
   recoverable unavailable data.
 - Retain total workflow failure metrics and add branch-category counts and failure detail for
-  default and non-default branches, including clean zero-valued categories, with a schema that
-  requires and constrains that detail.
+  default, non-default, and unknown branches, including clean zero-valued categories, canonical
+  UTC/Z workflow completion times, and a schema that requires and constrains that detail.
 
 ## Boundaries
 
@@ -47,7 +47,8 @@ failures are immediately distinguishable.
 - The compact activity table remains a high-level summary; it need not add every Dependabot date.
 - This does not add dates for code-scanning or secret-scanning alerts.
 - This does not claim that every non-default branch run belongs to a pull request; it is reported
-  accurately as a non-default-branch run.
+  accurately as a non-default-branch run, and missing or unusable branch metadata is kept in the
+  distinct unknown-branch category.
 
 ## Verification
 

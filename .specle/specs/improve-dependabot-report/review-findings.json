@@ -25,6 +25,23 @@
       "revision": "working-tree-096455c87c9e78f51947aae174545291f11a74e1",
       "reviewed_at": 1796790043,
       "review_phase": "local"
+    },
+    {
+      "id": "sourcery-pr84-review-6254214449",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/84#pullrequestreview-6254214449",
+      "revision": "3f9235ab884e8bf5d1c7bd824dfe55a3756346f4",
+      "reviewed_at": 1796791225,
+      "review_phase": "external"
+    },
+    {
+      "id": "independent-followup-review-2026-12-10",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-ef3e418f99a9e7bfb7105c6c93a9fd110355267bf2c898198f654fe327c3508f",
+      "reviewed_at": 1796844291,
+      "review_phase": "local"
     }
   ],
   "findings": [
@@ -41,10 +58,11 @@
       "rationale": "Accepted by maintainer.",
       "route": "revise",
       "dispatch": {
-        "state": "dispatched",
+        "state": "completed",
         "workflow": "revise",
         "execution": "in-place",
-        "resulting_change": "improve-dependabot-report"
+        "resulting_change": "improve-dependabot-report",
+        "outcome": "Implemented before the initial delivery and covered by recorded verification and local review."
       }
     },
     {
@@ -60,10 +78,11 @@
       "rationale": "Accepted by maintainer.",
       "route": "revise",
       "dispatch": {
-        "state": "dispatched",
+        "state": "completed",
         "workflow": "revise",
         "execution": "in-place",
-        "resulting_change": "improve-dependabot-report"
+        "resulting_change": "improve-dependabot-report",
+        "outcome": "Implemented before the initial delivery and covered by recorded verification and local review."
       }
     },
     {
@@ -79,10 +98,11 @@
       "rationale": "Normalise valid offset-aware timestamps to UTC/Z before comparison and report the canonical Zulu value.",
       "route": "revise",
       "dispatch": {
-        "state": "dispatched",
+        "state": "completed",
         "workflow": "revise",
         "execution": "in-place",
-        "resulting_change": "improve-dependabot-report"
+        "resulting_change": "improve-dependabot-report",
+        "outcome": "Implemented before the initial delivery and covered by recorded verification and local review."
       }
     },
     {
@@ -98,6 +118,121 @@
       "rationale": "Accepted by maintainer.",
       "route": "revise",
       "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-dependabot-report",
+        "outcome": "Implemented before the initial delivery and covered by recorded verification and local review."
+      }
+    },
+    {
+      "id": "sourcery-1",
+      "source_ids": ["sourcery-pr84-review-6254214449"],
+      "severity": "P3",
+      "description": "Workflow failure groups compare timestamps as strings.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/84#discussion_r4851687613; src/ghbot/modes/activity.py:1027-1031",
+      "analysis": "Dependabot lifecycle timestamps are already normalised to UTC/Z before their string ordering, so that portion is not affected. Workflow completion timestamps retain their source representation; non-canonical offsets or fractional precision can therefore select the wrong latest timestamp in the new branch failure groups.",
+      "recommendation": "Normalise workflow completion timestamps to UTC/Z before grouping, then retain the canonical value in all workflow health output.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted by maintainer for consistency with the new Dependabot timestamp contract; scope is limited to workflow-health completion timestamps added or surfaced by this change.",
+      "route": "revise",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-dependabot-report"
+      }
+    },
+    {
+      "id": "sourcery-2",
+      "source_ids": ["sourcery-pr84-review-6254214449"],
+      "severity": "P3",
+      "description": "Runs with an unusable head branch are reported as non-default branch failures.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/84#discussion_r4851687623; src/ghbot/modes/activity.py:993-996",
+      "analysis": "When the default branch is known, a null or non-string head_branch is unequal to it and so enters the non-default category. That labels unknown provenance as a confirmed non-default branch.",
+      "recommendation": "Validate head_branch and keep unusable values out of the two known branch categories, with explicit unavailable or unclassified treatment.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "Report absent or invalid head_branch values in a third unknown_branch category; do not classify them as default or non-default.",
+      "route": "revise",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-dependabot-report"
+      }
+    },
+    {
+      "id": "sourcery-3",
+      "source_ids": ["sourcery-pr84-review-6254214449"],
+      "severity": "P3",
+      "description": "Merged or ignored Dependabot PRs can be counted without a lifecycle timestamp.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/84#discussion_r4851687630; src/ghbot/modes/activity.py:811-825",
+      "analysis": "A merged node may have no mergedAt and a closed node may have no closedAt. The category count increments, while aggregation skips the missing value and can report null despite a non-zero count.",
+      "recommendation": "Require the state-specific lifecycle timestamp when validating a merged or closed Dependabot PR, preserving the existing recoverable unavailable behaviour for malformed API data.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted by maintainer: all lifecycle values are normalised to UTC/Z, and state-required merge or close timestamps must be present for a counted lifecycle record.",
+      "route": "revise",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-dependabot-report"
+      }
+    },
+    {
+      "id": "sourcery-4",
+      "source_ids": ["sourcery-pr84-review-6254214449"],
+      "severity": "P3",
+      "description": "Plain branch-category output omits its workflow-name breakdown.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/84#discussion_r4851687637; src/ghbot/modes/activity.py:1316-1326",
+      "analysis": "The new branch groups contain workflow breakdowns in JSON, but plain output prints only each group’s count and latest failure. This loses the per-category detail required to identify failing workflows.",
+      "recommendation": "Render each category’s workflow breakdown beneath its branch summary in plain output.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted by maintainer.",
+      "route": "revise",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-dependabot-report"
+      }
+    },
+    {
+      "id": "sourcery-5",
+      "source_ids": ["sourcery-pr84-review-6254214449"],
+      "severity": "P3",
+      "description": "Workflow branch classification loses an available default-branch name when commit projection fails.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/84#discussion_r4851687643; src/ghbot/modes/activity.py:350-362",
+      "analysis": "The branch name is written only after validating its commit target and commit fields. If those details are malformed while the name is usable, workflow processing receives no default branch and suppresses the otherwise classifiable branch categories.",
+      "recommendation": "Store a valid default-branch name before validating commit-specific data, so workflow classification can continue independently.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted by maintainer: preserve a valid default-branch name when only commit-specific core fields are unavailable.",
+      "route": "revise",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-dependabot-report"
+      }
+    },
+    {
+      "id": "sourcery-6",
+      "source_ids": ["sourcery-pr84-review-6254214449"],
+      "severity": "P4",
+      "description": "The lifecycle fixture does not assert that the GraphQL query requests closedAt.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/84#discussion_r4851687651; tests/unit/test_activity_processor.py:114-174",
+      "analysis": "The fixture returns closedAt regardless of the query text. Removing that projection from production code would leave the test passing despite real GraphQL responses lacking the required value.",
+      "recommendation": "Assert that the ActivityPullRequests query includes closedAt in the existing pagination test.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted by maintainer.",
+      "route": "revise",
+      "dispatch": {
         "state": "dispatched",
         "workflow": "revise",
         "execution": "in-place",
@@ -105,7 +240,21 @@
       }
     }
   ],
+  "resolutions": [
+    {
+      "outcome": "Four earlier accepted findings were reconciled as completed; six accepted Sourcery findings were dispatched to an in-place revision.",
+      "resolved_at": 1796793862,
+      "source_ids": ["independent-review-2026-12-09", "independent-rereview-2026-12-09", "sourcery-pr84-review-6254214449"],
+      "item_ids": ["local-1", "local-2", "local-3", "local-4", "sourcery-1", "sourcery-2", "sourcery-3", "sourcery-4", "sourcery-5", "sourcery-6"],
+      "counts": {"total": 10, "accepted": 9, "varied": 1, "no_action": 0, "dispatched": 6, "completed": 4, "pending": 0, "failed": 0}
+    }
+  ],
   "recommendations": [
+    {
+      "source_ids": ["independent-followup-review-2026-12-10"],
+      "outcome": "APPROVE",
+      "rationale": "No actionable findings: the follow-up correctly normalises workflow timestamps, distinguishes all three branch categories, requires lifecycle timestamps, and updates schema, rendering, documentation, and focused coverage."
+    },
     {
       "source_ids": ["independent-final-review-2026-12-09"],
       "outcome": "APPROVE",

@@ -200,6 +200,17 @@ def test_activity_collection_renders_plain_table_and_json_with_unavailability():
                     "non_default_branches": {
                         "count": 2,
                         "last_failure_at": "2026-11-28T02:11:15Z",
+                        "workflows": [
+                            {
+                                "name": "Dependabot Auto-Merge",
+                                "count": 2,
+                                "last_failure_at": "2026-11-28T02:11:15Z",
+                            }
+                        ],
+                    },
+                    "unknown_branch": {
+                        "count": 0,
+                        "last_failure_at": None,
                         "workflows": [],
                     },
                 },
@@ -249,6 +260,8 @@ def test_activity_collection_renders_plain_table_and_json_with_unavailability():
         "\n    Failures by branch:"
         "\n      Default branch: 1; last 2026-11-28T02:19:09Z"
         "\n      Non-default branches: 2; last 2026-11-28T02:11:15Z"
+        "\n        Dependabot Auto-Merge: 2; last 2026-11-28T02:11:15Z"
+        "\n      Unknown branch: 0; last none"
     ) in report.render("plain")
     assert "{'latest_conclusion'" not in report.render("plain")
     table = report.render("table")
@@ -280,6 +293,11 @@ def test_activity_plain_output_shows_clean_branch_categories():
                 "last_failure_at": None,
                 "workflows": [],
             },
+            "unknown_branch": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
         },
     }
 
@@ -290,3 +308,4 @@ def test_activity_plain_output_shows_clean_branch_categories():
     assert "    Failures by branch:" in plain
     assert "      Default branch: 0; last none" in plain
     assert "      Non-default branches: 0; last none" in plain
+    assert "      Unknown branch: 0; last none" in plain

@@ -21,6 +21,8 @@ most relevant timestamps without changing existing count semantics.
   the repository's configured default branch.
 - **Non-default-branch workflow failure**: A failed completed workflow run whose `head_branch`
   does not equal the repository's configured default branch.
+- **Unknown-branch workflow failure**: A failed completed workflow run whose `head_branch` is
+  absent or unusable, so its branch category cannot be established.
 
 ## Requirements
 
@@ -43,6 +45,9 @@ recency of its pull-request outcomes, so that I can assess update maintenance be
    meanings and values.
 6. All lifecycle timestamps added by this change SHALL be normalised to UTC and reported with a
    `Z` suffix.
+7. WHEN a merged or closed Dependabot pull request lacks its state-required lifecycle timestamp,
+   THE pull-request metrics SHALL be unavailable together rather than report a non-zero count with
+   a null timestamp.
 
 ### Requirement 2: Preserve report and unavailable-data semantics
 
@@ -112,16 +117,18 @@ the main development line.
 1. THE activity workflow result SHALL retain its existing total failure count and existing
    failure-detail behaviour.
 2. THE activity workflow result SHALL report failed completed runs separately for the default
-   branch and non-default branches, including a count, latest failure timestamp, and
+   branch, non-default branches, and unknown branches, including a count, latest failure timestamp, and
    workflow-name breakdown for each category.
 3. THE processor SHALL identify the default branch from existing repository activity data and
    classify each workflow run using GitHub's reported `head_branch`.
-4. JSON and plain activity output SHALL expose the two failure categories clearly; the compact
+4. JSON and plain activity output SHALL expose the three failure categories clearly; the compact
    activity table MAY retain its current last-failure summary.
-5. WHEN workflow data is unavailable, both branch-category metrics SHALL be unavailable together
+5. WHEN workflow data is unavailable, all branch-category metrics SHALL be unavailable together
    with the existing workflow health result.
 6. The report SHALL describe the second category as non-default branches rather than asserting
    that every such run originated from a pull request.
 7. The activity JSON schema SHALL require the branch-category mapping whenever workflow health is
    present and SHALL constrain each category's workflow breakdown to its documented name, count,
    and latest-failure fields.
+8. Workflow completion timestamps used in the branch-category result SHALL be normalised to UTC
+   and reported with a `Z` suffix.

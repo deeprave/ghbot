@@ -351,6 +351,9 @@ class ActivityRepoProcessor:
         branch = repository.get("defaultBranchRef")
         if not isinstance(branch, Mapping):
             raise GitHubApiError("activity response has no default branch")
+        name = branch.get("name")
+        if isinstance(name, str) and name:
+            result.results["default_branch"] = name
         target = branch.get("target")
         if not isinstance(target, Mapping):
             raise GitHubApiError("activity response has no default branch commit")
@@ -362,7 +365,6 @@ class ActivityRepoProcessor:
         committed_at = target.get("committedDate")
         if not isinstance(committed_at, str):
             raise GitHubApiError("activity response has an invalid commit timestamp")
-        result.results["default_branch"] = branch.get("name")
         result.results["default_branch_last_commit_at"] = committed_at
         result.results["default_branch_commit_count"] = history["totalCount"]
 
@@ -801,6 +803,8 @@ def _pull_request_record(node: object) -> dict[str, object]:
     merged_at = node.get("mergedAt")
     closed_at = node.get("closedAt")
     url = node.get("url")
+    author = node.get("author")
+    login = author.get("login") if isinstance(author, Mapping) else None
     if (
         not isinstance(number, int)
         or state not in {"OPEN", "MERGED", "CLOSED"}
@@ -809,6 +813,8 @@ def _pull_request_record(node: object) -> dict[str, object]:
         or not isinstance(url, str)
         or (merged_at is not None and not isinstance(merged_at, str))
         or (closed_at is not None and not isinstance(closed_at, str))
+        or (is_dependabot_login(login) and state == "MERGED" and merged_at is None)
+        or (is_dependabot_login(login) and state == "CLOSED" and closed_at is None)
     ):
         raise GitHubApiError("activity pull-request response is malformed")
     created_at = _utc_timestamp(created_at)
@@ -817,8 +823,6 @@ def _pull_request_record(node: object) -> dict[str, object]:
         merged_at = _utc_timestamp(merged_at)
     if closed_at is not None:
         closed_at = _utc_timestamp(closed_at)
-    author = node.get("author")
-    login = author.get("login") if isinstance(author, Mapping) else None
     return {
         "number": number,
         "state": state,
@@ -938,7 +942,7 @@ def _workflow_metrics(
             or not isinstance(attempt, int)
         ):
             raise GitHubApiError("workflow response is malformed")
-        _parse_since(completed_at)
+        completed_at = _utc_timestamp(completed_at)
         projected.append(
             {
                 "name": name,
@@ -983,22 +987,26 @@ def _workflow_metrics(
         reverse=True,
     )
     branch_failures = None
-    if isinstance(default_branch, str):
+    if isinstance(default_branch, str) and default_branch:
+        default_branch_runs = [
+            run for run in period_failures if run.get("head_branch") == default_branch
+        ]
+        non_default_branch_runs = [
+            run
+            for run in period_failures
+            if isinstance(run.get("head_branch"), str)
+            and bool(run["head_branch"])
+            and run["head_branch"] != default_branch
+        ]
+        unknown_branch_runs = [
+            run
+            for run in period_failures
+            if not isinstance(run.get("head_branch"), str) or not run["head_branch"]
+        ]
         branch_failures = {
-            "default_branch": _workflow_failure_group(
-                [
-                    run
-                    for run in period_failures
-                    if run.get("head_branch") == default_branch
-                ]
-            ),
-            "non_default_branches": _workflow_failure_group(
-                [
-                    run
-                    for run in period_failures
-                    if run.get("head_branch") != default_branch
-                ]
-            ),
+            "default_branch": _workflow_failure_group(default_branch_runs),
+            "non_default_branches": _workflow_failure_group(non_default_branch_runs),
+            "unknown_branch": _workflow_failure_group(unknown_branch_runs),
         }
     return {
         "latest_conclusion": latest["conclusion"] if latest is not None else None,
@@ -1317,12 +1325,22 @@ def _workflow_plain(result: RepoResult) -> object:
         for label, branch in (
             ("Default branch", branches.get("default_branch")),
             ("Non-default branches", branches.get("non_default_branches")),
+            ("Unknown branch", branches.get("unknown_branch")),
         ):
             if isinstance(branch, Mapping):
                 lines.append(
                     f"      {label}: {branch.get('count', 0)}; "
                     f"last {branch.get('last_failure_at') or 'none'}"
                 )
+                workflows = branch.get("workflows")
+                if isinstance(workflows, list):
+                    lines.extend(
+                        f"        {workflow.get('name', 'unknown')}: "
+                        f"{workflow.get('count', 0)}; last "
+                        f"{workflow.get('last_failure_at', 'unknown')}"
+                        for workflow in workflows
+                        if isinstance(workflow, Mapping)
+                    )
     return "\n".join(lines)
 
 
