@@ -26,10 +26,12 @@ def _registry() -> Registry:
     "schema_id",
     [
         "ghbot://schemas/security/1.0.json",
+        "ghbot://schemas/security/1.1.json",
         "ghbot://schemas/issues/1.0.json",
         "ghbot://schemas/drift/1.0.json",
         "ghbot://schemas/settings/1.0.json",
         "ghbot://schemas/activity/1.0.json",
+        "ghbot://schemas/activity/1.1.json",
     ],
 )
 def test_standalone_schema_rejects_a_document_missing_required_report_fields(schema_id):
@@ -42,6 +44,28 @@ def test_standalone_schema_rejects_a_document_missing_required_report_fields(sch
 @pytest.mark.parametrize("schema_id", schema_ids())
 def test_packaged_schema_is_a_valid_draft_2020_12_schema(schema_id):
     Draft202012Validator.check_schema(schema_for_id(schema_id))
+
+
+def test_historic_activity_schema_retains_the_v1_2_contract():
+    historic = schema_for_id("ghbot://schemas/activity/1.0.json")
+    current = current_schema("activity")
+
+    assert historic["$defs"]["dependabot_totals"]["required"] == [
+        "open",
+        "merged",
+        "ignored",
+    ]
+    assert "failure_branches" not in historic["$defs"]["workflow"]["required"]
+    assert "failure_branches" in current["$defs"]["workflow"]["required"]
+
+
+def test_historic_security_schema_retains_the_v1_2_contract():
+    historic = schema_for_id("ghbot://schemas/security/1.0.json")
+    current = current_schema("security")
+    field = "oldest_dependabot_alert_created_at_by_severity"
+
+    assert field not in historic["$defs"]["summary"]["properties"]
+    assert field in current["$defs"]["summary"]["properties"]
 
 
 @pytest.mark.parametrize(

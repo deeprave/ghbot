@@ -2,6 +2,17 @@
 
 All notable changes to ghbot are documented in this file.
 
+## [1.3.0] - 2026-12-10
+
+### Added
+
+- Added Dependabot pull-request lifecycle dates and oldest alert dates by severity.
+- Added workflow-failure reporting by default, non-default, and unknown branch.
+
+### Changed
+
+- Activity and security reports now use version 1.1 JSON schemas; version 1.0 remains available.
+
 ## [1.2.0] - 2026-12-08
 
 ### Fixed
