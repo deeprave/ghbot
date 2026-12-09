@@ -25,11 +25,11 @@ def _registry() -> Registry:
 @pytest.mark.parametrize(
     "schema_id",
     [
-        "ghbot://schemas/security/1.0.json",
+        "ghbot://schemas/security/1.1.json",
         "ghbot://schemas/issues/1.0.json",
         "ghbot://schemas/drift/1.0.json",
         "ghbot://schemas/settings/1.0.json",
-        "ghbot://schemas/activity/1.0.json",
+        "ghbot://schemas/activity/1.1.json",
     ],
 )
 def test_standalone_schema_rejects_a_document_missing_required_report_fields(schema_id):
@@ -42,6 +42,20 @@ def test_standalone_schema_rejects_a_document_missing_required_report_fields(sch
 @pytest.mark.parametrize("schema_id", schema_ids())
 def test_packaged_schema_is_a_valid_draft_2020_12_schema(schema_id):
     Draft202012Validator.check_schema(schema_for_id(schema_id))
+
+
+def test_current_activity_schema_describes_the_delivered_fields():
+    current = current_schema("activity")
+
+    assert "failure_branches" in current["$defs"]["workflow"]["required"]
+    assert "oldest_open_created_at" in current["$defs"]["dependabot_totals"]["required"]
+
+
+def test_current_security_schema_describes_the_delivered_fields():
+    current = current_schema("security")
+    field = "oldest_dependabot_alert_created_at_by_severity"
+
+    assert field in current["$defs"]["summary"]["properties"]
 
 
 @pytest.mark.parametrize(

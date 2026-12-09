@@ -8,8 +8,9 @@ from click.testing import CliRunner
 
 _SCHEMA = {"$id": "ghbot://schemas/issues/1.0.json", "type": "object"}
 _SCHEMA_ENTRIES = (
-    ("security", "ghbot://schemas/security/1.0.json"),
+    ("security", "ghbot://schemas/security/1.1.json"),
     ("issues", "ghbot://schemas/issues/1.0.json"),
+    ("activity", "ghbot://schemas/activity/1.1.json"),
 )
 
 
@@ -64,6 +65,21 @@ def test_leading_schema_lists_names_and_ids_without_scanning():
     schema_for_id.assert_not_called()
     get_auth_token.assert_not_awaited()
     scan_repositories.assert_not_called()
+
+
+def test_leading_schema_lists_current_installed_schemas():
+    from ghbot.__main__ import cli
+
+    result = CliRunner().invoke(cli, ["--schema", "--list"])
+
+    assert result.exit_code == 0
+    assert json.loads(result.output) == [
+        {"name": "security", "id": "ghbot://schemas/security/1.1.json"},
+        {"name": "issues", "id": "ghbot://schemas/issues/1.0.json"},
+        {"name": "drift", "id": "ghbot://schemas/drift/1.0.json"},
+        {"name": "settings", "id": "ghbot://schemas/settings/1.0.json"},
+        {"name": "activity", "id": "ghbot://schemas/activity/1.1.json"},
+    ]
 
 
 @pytest.mark.parametrize(

@@ -16,11 +16,11 @@ from ghbot.schemas import (
 @pytest.mark.parametrize(
     ("report", "schema_id"),
     [
-        ("security", "ghbot://schemas/security/1.0.json"),
+        ("security", "ghbot://schemas/security/1.1.json"),
         ("issues", "ghbot://schemas/issues/1.0.json"),
         ("drift", "ghbot://schemas/drift/1.0.json"),
         ("settings", "ghbot://schemas/settings/1.0.json"),
-        ("activity", "ghbot://schemas/activity/1.0.json"),
+        ("activity", "ghbot://schemas/activity/1.1.json"),
     ],
 )
 def test_current_schema_resolves_each_report_identity(report, schema_id):
@@ -30,8 +30,8 @@ def test_current_schema_resolves_each_report_identity(report, schema_id):
 
 
 def test_schema_for_id_returns_a_fresh_document():
-    first = schema_for_id("ghbot://schemas/security/1.0.json")
-    second = schema_for_id("ghbot://schemas/security/1.0.json")
+    first = schema_for_id("ghbot://schemas/security/1.1.json")
+    second = schema_for_id("ghbot://schemas/security/1.1.json")
 
     first["$defs"]["count"]["minimum"] = -1
 
@@ -51,23 +51,23 @@ def test_schema_for_id_rejects_unknown_identifier():
         schema_for_id(unknown_id)
 
 
-def test_schema_ids_lists_the_current_packaged_resources():
+def test_schema_ids_lists_current_packaged_resources():
     assert schema_ids() == (
-        "ghbot://schemas/security/1.0.json",
+        "ghbot://schemas/security/1.1.json",
         "ghbot://schemas/issues/1.0.json",
         "ghbot://schemas/drift/1.0.json",
         "ghbot://schemas/settings/1.0.json",
-        "ghbot://schemas/activity/1.0.json",
+        "ghbot://schemas/activity/1.1.json",
     )
 
 
 def test_schema_entries_list_current_report_id_pairs():
     assert schema_entries() == (
-        ("security", "ghbot://schemas/security/1.0.json"),
+        ("security", "ghbot://schemas/security/1.1.json"),
         ("issues", "ghbot://schemas/issues/1.0.json"),
         ("drift", "ghbot://schemas/drift/1.0.json"),
         ("settings", "ghbot://schemas/settings/1.0.json"),
-        ("activity", "ghbot://schemas/activity/1.0.json"),
+        ("activity", "ghbot://schemas/activity/1.1.json"),
     )
 
 
@@ -85,8 +85,8 @@ def test_schema_for_id_wraps_invalid_package_data(monkeypatch, content):
 
     monkeypatch.setattr(schemas, "files", lambda package: Package())
 
-    with pytest.raises(SchemaPackageError, match="ghbot://schemas/security/1.0.json"):
-        schema_for_id("ghbot://schemas/security/1.0.json")
+    with pytest.raises(SchemaPackageError, match="ghbot://schemas/security/1.1.json"):
+        schema_for_id("ghbot://schemas/security/1.1.json")
 
 
 def test_schema_for_id_wraps_unreadable_package_data(monkeypatch):
@@ -100,5 +100,5 @@ def test_schema_for_id_wraps_unreadable_package_data(monkeypatch):
 
     monkeypatch.setattr(schemas, "files", lambda package: Package())
 
-    with pytest.raises(SchemaPackageError, match="ghbot://schemas/security/1.0.json"):
-        schema_for_id("ghbot://schemas/security/1.0.json")
+    with pytest.raises(SchemaPackageError, match="ghbot://schemas/security/1.1.json"):
+        schema_for_id("ghbot://schemas/security/1.1.json")

@@ -17,19 +17,22 @@ def test_built_distributions_contain_every_schema_resource(tmp_path: Path):
     )
 
     expected_wheel_paths = {
-        f"ghbot/schemas/{report}/1.0.json"
-        for report in ("security", "issues", "drift", "settings", "activity")
+        "ghbot/schemas/security/1.1.json",
+        "ghbot/schemas/issues/1.0.json",
+        "ghbot/schemas/drift/1.0.json",
+        "ghbot/schemas/settings/1.0.json",
+        "ghbot/schemas/activity/1.1.json",
     }
     wheel = next(tmp_path.glob("*.whl"))
     with zipfile.ZipFile(wheel) as archive:
         assert expected_wheel_paths <= set(archive.namelist())
 
     expected_output = [
-        "|".join(
-            f"ghbot://schemas/{report}/1.0.json"
-            for report in ("security", "issues", "drift", "settings", "activity")
-        ),
-        "ghbot://schemas/issues/1.0.json",
+        (
+            "ghbot://schemas/security/1.1.json|ghbot://schemas/issues/1.0.json|"
+            "ghbot://schemas/drift/1.0.json|ghbot://schemas/settings/1.0.json|"
+            "ghbot://schemas/activity/1.1.json"
+        )
     ]
 
     sdist = next(tmp_path.glob("*.tar.gz"))
@@ -53,12 +56,7 @@ def test_built_distributions_contain_every_schema_resource(tmp_path: Path):
                 str(artifact),
                 "python",
                 "-c",
-                (
-                    "from ghbot.schemas import current_schema, schema_for_id; "
-                    "reports = ('security', 'issues', 'drift', 'settings', 'activity'); "
-                    "print('|'.join(current_schema(report)['$id'] for report in reports)); "
-                    "print(schema_for_id('ghbot://schemas/issues/1.0.json')['$id'])"
-                ),
+                ("from ghbot.schemas import schema_ids; print('|'.join(schema_ids()))"),
             ],
             check=True,
             capture_output=True,

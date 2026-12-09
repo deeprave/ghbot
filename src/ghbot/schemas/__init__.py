@@ -14,18 +14,19 @@ __all__ = [
     "schema_ids",
 ]
 
-_SCHEMA_PATHS = {
-    "security": "security/1.0.json",
+_CURRENT_SCHEMA_PATHS = {
+    "security": "security/1.1.json",
     "issues": "issues/1.0.json",
     "drift": "drift/1.0.json",
     "settings": "settings/1.0.json",
-    "activity": "activity/1.0.json",
+    "activity": "activity/1.1.json",
 }
 _CURRENT_IDS = {
-    report: f"ghbot://schemas/{path}" for report, path in _SCHEMA_PATHS.items()
+    report: f"ghbot://schemas/{path}" for report, path in _CURRENT_SCHEMA_PATHS.items()
 }
 _RESOURCE_BY_ID = {
-    schema_id: _SCHEMA_PATHS[report] for report, schema_id in _CURRENT_IDS.items()
+    schema_id: _CURRENT_SCHEMA_PATHS[report]
+    for report, schema_id in _CURRENT_IDS.items()
 }
 
 
@@ -34,12 +35,12 @@ class SchemaPackageError(RuntimeError):
 
 
 def schema_ids() -> tuple[str, ...]:
-    """Return the canonical identifiers of all current packaged schemas."""
+    """Return the canonical identifiers of current packaged schema resources."""
     return tuple(_RESOURCE_BY_ID)
 
 
 def schema_entries() -> tuple[tuple[str, str], ...]:
-    """Return the current report identities and canonical schema identifiers."""
+    """Return current report identities and canonical schema identifiers."""
     return tuple(_CURRENT_IDS.items())
 
 
