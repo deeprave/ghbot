@@ -86,6 +86,20 @@ class TestPrintSecurityReportSummary:
             },
             code_scanning_security_severity=None,
         )
+        first.results["oldest_dependabot_alert_created_at_by_severity"] = {
+            "critical": "2026-10-01T00:00:00Z",
+            "high": "2026-09-01T00:00:00+10:00",
+            "medium": None,
+            "low": None,
+            "other": None,
+        }
+        second.results["oldest_dependabot_alert_created_at_by_severity"] = {
+            "critical": None,
+            "high": "2026-08-31T15:00:00Z",
+            "medium": None,
+            "low": None,
+            "other": "2026-08-01T00:00:00Z",
+        }
 
         report = SecurityCollectionReport([first, second])
         document = report.document()
@@ -96,6 +110,15 @@ class TestPrintSecurityReportSummary:
             "medium": 0,
             "low": 0,
             "other": 1,
+        }
+        assert document["summary"][
+            "oldest_dependabot_alert_created_at_by_severity"
+        ] == {
+            "critical": "2026-10-01T00:00:00Z",
+            "high": "2026-08-31T14:00:00Z",
+            "medium": None,
+            "low": None,
+            "other": "2026-08-01T00:00:00Z",
         }
         assert document["summary"]["code_scanning_alerts_by_security_severity"] == {
             "critical": 0,
@@ -125,6 +148,9 @@ class TestPrintSecurityReportSummary:
         lines = output.splitlines()
         assert "C1 H1 M0 L0 O1" in next(
             line for line in lines if "Dependabot severity:" in line
+        )
+        assert "C:2026-10-01T00:00:00Z H:2026-08-31T14:00:00Z" in next(
+            line for line in lines if "Dependabot oldest alerts:" in line
         )
         assert "C0 H0 M1 L0 O0" in next(
             line for line in lines if "Code scanning severity:" in line

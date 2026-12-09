@@ -108,9 +108,75 @@ def test_activity_schema_requires_workflow_outcome_counts_and_failure_groups():
         "last_success_at": "2026-11-28T00:00:00Z",
         "last_failure_at": None,
         "failure_workflows": [],
+        "failure_branches": {
+            "default_branch": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
+            "non_default_branches": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
+            "unknown_branch": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
+        },
     }
     document = ActivityCollectionReport([result]).document()
     document["repositories"][0]["workflow"].pop("failure_workflows")
+
+    with pytest.raises(ValidationError):
+        Draft202012Validator(current_schema("activity")).validate(document)
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda workflow: workflow.pop("failure_branches"),
+        lambda workflow: workflow["failure_branches"].pop("unknown_branch"),
+        lambda workflow: workflow["failure_branches"]["default_branch"].update(
+            {"workflows": [{"name": "test"}]}
+        ),
+    ],
+)
+def test_activity_schema_rejects_incomplete_branch_failure_groups(mutation):
+    result = RepoResult(owner="acme", repo="api")
+    result.results["workflow"] = {
+        "latest_conclusion": "success",
+        "latest_attempt": None,
+        "success_rate": 1.0,
+        "success_count": 1,
+        "failure_count": 0,
+        "activity_success_count": 1,
+        "last_success_at": "2026-11-28T00:00:00Z",
+        "last_failure_at": None,
+        "failure_workflows": [],
+        "failure_branches": {
+            "default_branch": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
+            "non_default_branches": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
+            "unknown_branch": {
+                "count": 0,
+                "last_failure_at": None,
+                "workflows": [],
+            },
+        },
+    }
+    document = ActivityCollectionReport([result]).document()
+    workflow = document["repositories"][0]["workflow"]
+    assert isinstance(workflow, dict)
+    mutation(workflow)
 
     with pytest.raises(ValidationError):
         Draft202012Validator(current_schema("activity")).validate(document)
@@ -180,6 +246,28 @@ def test_security_schema_validates_nullable_severity_breakdowns():
 def test_security_schema_rejects_invalid_severity_breakdowns(breakdown):
     document = SecurityCollectionReport().document()
     document["summary"]["dependabot_alerts_by_severity"] = breakdown
+
+    with pytest.raises(ValidationError):
+        Draft202012Validator(current_schema("security")).validate(document)
+
+
+@pytest.mark.parametrize(
+    "timestamps",
+    [
+        {"critical": "2026-01-01T00:00:00Z"},
+        {
+            "critical": None,
+            "high": None,
+            "medium": None,
+            "low": None,
+            "other": None,
+            "unexpected": None,
+        },
+    ],
+)
+def test_security_schema_rejects_invalid_severity_timestamp_maps(timestamps):
+    document = SecurityCollectionReport().document()
+    document["summary"]["oldest_dependabot_alert_created_at_by_severity"] = timestamps
 
     with pytest.raises(ValidationError):
         Draft202012Validator(current_schema("security")).validate(document)
