@@ -1,6 +1,6 @@
 ---
 specle_managed: true
-specle_version: "1.0.0"
+specle_version: "1.1.0"
 name: commit
 specle_group: Integration
 requires:
@@ -54,7 +54,7 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 3. For a change, bugfix, or refactor, read the target’s tasks and review evidence. For a spike, read its `spec.md`, `estimate.md`, `findings.json` and `outcome.md` and confirm that the investigation and experimental disposition are recorded; implementation tasks, verification and review are not applicable. For either, read its `delivery` field in `status.json` when present. Do not infer a delivery reference from a branch or pull request.
 4. For a normal parent target, derive candidate sidecars only from its own `relationships` entries with `delivery: "with-related-change"`. Validate each candidate as an active bugfix or refactor with matching kind and exactly one reciprocal declaration. Include ready linked sidecars by default unless the user chooses separate delivery; leave unready or separately delivered linked work in place for completion to unlink if necessary. A committed sidecar included in this delivery must have matching delivery evidence. Do not audit which code the user chose to include or infer additional work. Run applicable project-required pre-delivery checks, including any configured secret check.
 5. Explain the exact planned action and obtain explicit user authorisation before any external write. If authority or policy is absent, provide exact instructions and leave the target approved.
-6. Apply the selected model:
+6. Immediately before recording each delivered member as `committed`, check `.agents/policies/context.md` for the new-delivery milestone. After recording the durable delivery evidence and transition, reconcile the milestone per member. A retry or update of the same delivery is not a new delivery. Apply the selected model:
    - **Local-only Git:** create the authorised local implementation commit, record its commit and applicable branch evidence with current Unix-second `updated_at` on the parent and each validated sidecar, and move every delivered member to `committed` for joint archive finalisation.
    - **Local branch / local branch with upstream:** require the configured delivery branch and verify the checkout matches it. Create the authorised implementation commit on that branch and record its branch and commit in each delivered record with current Unix-second `updated_at`, moving them to `committed`. Preserve existing correction loops on the same branch. Do not create, query or require a PR or push as part of this commit.
    - **Direct shared upstream:** create the authorised delivery-branch implementation commit and push it. Record its commit and applicable branch evidence with current Unix-second `updated_at` on every delivered member, then move them to `committed` for joint archive finalisation. Do not create `delivery.completion`; that object is branch-PR identity only.

@@ -1,6 +1,6 @@
 ---
 specle_managed: true
-specle_version: "1.0.0"
+specle_version: "1.1.0"
 name: refactor
 specle_group: Alternatives
 description: >-
@@ -51,7 +51,7 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
    - Run the documented quality gates before verification.
 6. Before implementation while active work exists, require the user to establish the explicit relationship in step 4; otherwise prepare the refactor without implementation and direct later named execution in a separate worktree.
 7. If the user asks to prepare the refactor without implementation, update only the matching status to `planned` with current Unix-second `updated_at`, then report its generated name and stop. Later `activate`, `build`, and `verify` requests must name that refactor explicitly.
-8. Otherwise, once preparation is complete, set a `defined` record to `planned` with current Unix-second `updated_at`. Invoke `distil <spec-name>` when planned, then `build <spec-name>`; preserve an already `building` record and continue its build without repeating distillation. Build owns task completion, progress, and the `building` transition.
+8. Otherwise, once preparation is complete and before commencing work, check the first-activation guidance in `.agents/policies/context.md`. Set `activated_at` to current Unix seconds only if null, preserve it on resume, and set a `defined` record to `planned` with current Unix-second `updated_at`. After the durable update, reconcile its activation milestone. Invoke `distil <spec-name>` when planned, then `build <spec-name>`; preserve an already `building` record and continue its build without repeating distillation. Build owns task completion, progress, and the `building` transition.
 
 ## Critical
 

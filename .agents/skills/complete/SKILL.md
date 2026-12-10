@@ -1,6 +1,6 @@
 ---
 specle_managed: true
-specle_version: "1.0.0"
+specle_version: "1.1.0"
 name: complete
 specle_group: Integration
 requires:
@@ -38,11 +38,11 @@ lifecycle:
 
 # Complete delivery
 
-`complete` is the sole normal finalisation workflow. A branch-and-pull-request delivery archive-finalises on its original open PR, pushes that archival update, and requests auto-merge. It creates a `<delivery-branch>-complete` recovery PR only when the original PR has already merged before archival delivery.
+`complete` is the sole normal finalisation workflow. A branch-and-pull-request delivery archive-finalises on its original open PR, pushes that archival update, and requests auto-merge. It creates a `<delivery-branch>-complete` recovery PR only when the original PR has already merged before archival delivery. Archive the complete spec directory, including any user-owned `references/` material, without interpreting or reconstructing it.
 
 ## Workflow
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration. Immediately before each archival transition in every delivery path, check the archive milestone guidance in `.agents/policies/context.md`. After each member is durably archived, reconcile one milestone reflecting its actual outcome and evidenced delivery state. On an archival retry, reconcile missing context without modifying immutable archived records.
 
 1. Read `.specle/current-change` when present, `.agents/policies/{lifecycle,delivery,context}.md`, applicable `.agents/steering/` overrides, `.agents/project/{delivery,context}.md`, and the target's current `status.json` delivery evidence. Context remains optional and never blocks completion. Re-read every state file immediately before changing its precise fields.
 2. Select a locally selected or explicitly named target. A `paused` spike uses the progress-record delivery procedure below and returns without archival. Any other active target must be `committed`; an explicitly named independently delivered bugfix or refactor may be completed without changing the normal selection. An archived target must have `status: "complete"` and the evidence required by its configured resumable delivery model. A named non-selected target never replaces `.specle/current-change`. Archived PR sidecars and direct-delivery archives are not resumable; local-branch deliveries may resume as described below. For an active normal parent, derive linked sidecars only from its reciprocal concurrent-delivery declarations. Include only sidecars that are `committed` with the same delivery evidence; linked work not committed on that delivery remains active and cannot be completed.

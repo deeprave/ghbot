@@ -1,6 +1,6 @@
 ---
 specle_managed: true
-specle_version: "1.0.0"
+specle_version: "1.1.0"
 name: syncspecs
 specle_group: Coordination
 description: >-
@@ -11,7 +11,7 @@ usage: >-
 
 # Synchronise Specle inventory
 
-Deliver additions, changes, deletions and archive moves under `.specle/specs/`, `.specle/archive/` and `.specle/capability/`. These are file changes: do not distinguish cancellations, spec kinds or lifecycle statuses. Do not select, activate or complete a spec.
+Deliver additions, changes, deletions and archive moves under `.specle/specs/`, `.specle/archive/` and `.specle/capability/`. These are file changes: do not distinguish cancellations, spec kinds or lifecycle statuses. Synchronise whole spec directories, preserving any user-owned `references/` material without interpreting or reconstructing it. Do not select, activate or complete a spec.
 
 Use the current worktree root. Read `.agents/policies/{lifecycle,delivery}.md`, project delivery policy and `.agents/project/delivery.json`. The project determines the delivery model, target branch, optional remote, branch prefix, change-request integration and authority for external writes. If a required setting or operation is unavailable, report it and stop before the affected action. Git is the common interface; do not assume a hosting provider or particular client.
 

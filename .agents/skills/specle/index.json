@@ -20,6 +20,11 @@
       "name": "Setup",
       "skills": [
         {
+          "name": "convert-sdd",
+          "description": "Convert a project's existing specification-driven development records into Specle.",
+          "usage": "Use as convert-sdd <sdd> to inspect and safely convert a supported or unknown SDD system."
+        },
+        {
           "name": "onboard",
           "description": "Establish or refresh a repository's project guidance overlay.",
           "usage": "Use when project guidance is missing or incomplete; inventory it, ask one question at a time, then write the completed overlay."

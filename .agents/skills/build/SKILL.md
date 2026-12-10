@@ -1,6 +1,6 @@
 ---
 specle_managed: true
-specle_version: "1.0.0"
+specle_version: "1.1.0"
 name: build
 specle_group: Implementation
 description: >-
@@ -66,7 +66,7 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
      If `review-findings` has no uncompleted task, advise `triage` so the reviewed decisions
      can be routed and recorded. If `building` has no uncompleted task, proceed to `verify`. For `distilled` with a valid completed task plan, complete the normal pre-build alignment and confirmation, transition the record to `building`, then invoke `verify`; do not infer verification from checked boxes.
 3. For a `distilled` normal change, read its `spec.md`, `requirements.md`, `estimate.md`, `tasks.md`, and `design.md` when required or present, then present a concise alignment summary: intended outcome, scope and non-goals, acceptance direction, planned tasks, and material assumptions or limits. Require the user's explicit confirmation before changing implementation, task completion, or lifecycle state. This is a mandatory stop in every progression mode, including decision-gated. If the user corrects the summary, stop for revision rather than commencing the build.
-4. For an explicitly named bugfix or refactor, register its name idempotently in the worktree-local sidecar registry under lifecycle policy before implementation. Preserve other entries and the normal selection; if registry validation or update fails, report it and stop. Read `tasks.md`; find the first uncompleted task (`- [ ]`).
+4. For an explicitly named bugfix or refactor, check the first-activation milestone guidance in `.agents/policies/context.md` immediately before commencing it. If `activated_at` is null, set it and `updated_at` to current Unix seconds in the sidecar status; retain an existing timestamp. After the durable update, reconcile its activation milestone without duplicating a prior activation. Register its name idempotently in the worktree-local sidecar registry under lifecycle policy before implementation. Preserve other entries and the normal selection; if registry validation or update fails, report it and stop. Read `tasks.md`; find the first uncompleted task (`- [ ]`).
 5. Before implementation, consult the current `.specle/capability/` records relevant to the planned work and its design decisions. Preserve those records during build; completion applies the final capability proposal.
 6. For each task, in order:
    a. For a bugfix, reproduce the defect and write a failing regression test before the fix. For a refactor, establish its baseline and behaviour-preserving invariants before restructuring; retain equivalent coverage. For normal changes, use test-first development.
