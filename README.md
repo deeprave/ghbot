@@ -7,10 +7,59 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/ghbot.svg?logo=python&logoColor=white)](https://pypi.org/project/ghbot/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE.md)
 
-An async command-line tool that scans GitHub repositories across one or more owners and reports on
-them. `ghbot` is a small **engine** — repository discovery, bounded-concurrency execution, a GitHub
-API layer, and report rendering — plus a set of **processors** that each answer one question about a
-repository (security posture, open issues, …).
+ghbot is a read-only command-line tool for investigating GitHub repositories across one or more
+users or organisations. It helps maintainers answer questions such as:
+
+- Which repositories have open security alerts or pull requests?
+- Where have commits accumulated since the latest stable release?
+- Which repository settings affect governance and automation?
+- Where has maintenance slowed down, or are workflows failing?
+
+Choose an individual report for a closer look, or use `combo` for a broader view. Reports are
+available as readable text or structured JSON; most also offer a Markdown table. See the
+[command reference](#commands-built-in-processors) and [JSON schemas](#json-schemas) for report
+details and data contracts.
+
+## Examples
+
+After [setting up authentication](#authentication), replace `acme` with a GitHub user or
+organisation:
+
+```bash
+# Get a combined view of security, open work, release drift, activity and releases.
+uvx ghbot --owner acme combo --table
+
+# Find open security alerts across the owner's repositories.
+uvx ghbot --owner acme security --json --output security.json
+
+# Find commits on default branches since the latest stable release.
+uvx ghbot --owner acme drift --table
+
+# Examine governance settings for one repository (settings is not part of combo).
+uvx ghbot --repo acme/service settings
+
+# Review recent maintenance activity and workflow health.
+uvx ghbot --owner acme activity --table
+```
+
+Global options such as `--owner` and `--repo` go before the report command. A source checkout
+can use `uv run ghbot` in place of `uvx ghbot`.
+
+## Working with reports
+
+For a human review, start with `combo`, investigate repositories that need attention with a
+standalone report, then decide what follow-up is appropriate in GitHub. Use `settings` separately
+when governance configuration is relevant.
+
+For an agent-assisted review, save a JSON report and give it to your chosen agent to summarise,
+prioritise or prepare follow-up for a person to review. The person remains responsible for deciding
+and authorising any changes. ghbot itself does not modify repositories, create issues, merge pull
+requests or alter security settings.
+
+Treat unavailable data as a reason to investigate access or coverage, not as a clean result.
+When an explicitly selected repository is unavailable, ghbot reports the reason and exits with
+status 8 because expected data may be missing. Check the report and logs before acting; see
+[availability and exit behaviour](#json-schemas) for details.
 
 ## Requirements
 

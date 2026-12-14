@@ -1,0 +1,24 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "question": "Does the README explain ghbot accurately and support practical human and agent-assisted use?",
+  "scope": "update-readme",
+  "status": "resolved",
+  "sources": [
+    {
+      "id": "independent-readme-review-2026-12-15",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-update-readme"
+    }
+  ],
+  "items": [],
+  "recommendations": [
+    {
+      "source_ids": ["independent-readme-review-2026-12-15"],
+      "outcome": "APPROVE",
+      "rationale": "No actionable findings in the README examples, report descriptions, or usage guidance."
+    }
+  ],
+  "risks": [],
+  "outcome_change": null
+}
