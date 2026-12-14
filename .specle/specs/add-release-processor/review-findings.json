@@ -2,7 +2,7 @@
   "$schema": "specle://schemas/review-findings/1.0",
   "question": "Does the release processor expose every required release field and preserve the established failure contract across all report formats?",
   "scope": "add-release-processor",
-  "status": "triaged",
+  "status": "resolved",
   "sources": [
     {
       "id": "independent-review-2026-12-14",
@@ -116,7 +116,8 @@
       "recommendation": "Use the shared Markdown table renderer for all reports, centralise cell escaping and line-break handling there, and remove caller-side escaping to prevent double escaping.",
       "state": "decided", "decision": "vary", "route": "revise",
       "rationale": "The user directed that all Markdown tables use the shared renderer, with escaping implemented once and checked for double escaping. Activity, drift, issues and security currently build their own rows.",
-      "dispatch": {"state": "dispatched", "workflow": "revise", "execution": "in-place", "resulting_change": "add-release-processor"}
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-release-processor"},
+      "outcome": "All report tables now use shared cell rendering, escaping each value once."
     },
     {
       "id": "pr87-4908771634",
@@ -128,7 +129,8 @@
       "recommendation": "Retain release bodies only for verbose plain output.",
       "state": "decided", "decision": "accept", "route": "revise",
       "rationale": "Avoid retaining release messages when the selected output cannot display them.",
-      "dispatch": {"state": "dispatched", "workflow": "revise", "execution": "in-place", "resulting_change": "add-release-processor"}
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-release-processor"},
+      "outcome": "Release messages are retained only for verbose plain output."
     },
     {
       "id": "pr87-4908771630",
@@ -161,6 +163,13 @@
     }
   ],
   "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797228383,
+      "source_ids": ["sourcery-pr87-6325240533"],
+      "item_ids": ["pr87-4908771627", "pr87-4908771644", "pr87-4908771634", "pr87-4908771630", "pr87-4908771650"],
+      "counts": {"total": 5, "accepted": 1, "varied": 1, "no_action": 3, "dispatched": 2, "completed": 2, "pending": 0, "failed": 0}
+    },
     {
       "outcome": "resolved",
       "resolved_at": 1797225724,

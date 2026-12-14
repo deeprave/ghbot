@@ -4,16 +4,16 @@
   "status": "committed",
   "created_at": 1795992058,
   "activated_at": 1797198903,
-  "progress": {"completed": 4, "total": 4},
+  "progress": {"completed": 5, "total": 5},
   "verification": {"status": "pass"},
-  "review": {"status": "resolved", "findings": 0},
+  "review": {"status": "pass", "findings": 0},
   "delivery": {
     "reference": "https://github.com/deeprave/ghbot/pull/87",
     "head_branch": "feature/add-release-processor",
     "target_branch": "main",
-    "commit": "049ae19"
+    "commit": "da10e0b"
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797226664
+  "updated_at": 1797228383
 }
