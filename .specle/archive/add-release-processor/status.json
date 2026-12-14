@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1795992058,
   "activated_at": 1797198903,
   "progress": {"completed": 5, "total": 5},
@@ -11,9 +11,15 @@
     "reference": "https://github.com/deeprave/ghbot/pull/87",
     "head_branch": "feature/add-release-processor",
     "target_branch": "main",
-    "commit": "da10e0b"
+    "commit": "da10e0b",
+    "completion": {
+      "reference": "https://github.com/deeprave/ghbot/pull/87",
+      "head_branch": "feature/add-release-processor",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797228383
+  "updated_at": 1797228383,
+  "archived_at": 1797231318
 }
