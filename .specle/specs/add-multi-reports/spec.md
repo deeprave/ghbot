@@ -1,0 +1,38 @@
+# Add multi-report selection
+
+## Outcome
+
+Allow one ghbot invocation to select an explicit ordered set of reportable modes, rather than
+always using the fixed composition of `combo`.
+
+## Scope
+
+- Accept multiple report names after the global selection options, for example
+  `ghbot --repo owner/repo activity settings issues release`.
+- Expand an `@path` report-list argument, and `@-` from standard input, into whitespace-separated
+  report names.
+- Scan each selected repository once and render the selected report sections together in the
+  supplied order.
+- Allow every discovered mode with a collection-level report, including `settings`, whether or
+  not it participates in the fixed `combo` composition.
+- Preserve the established plain, table, JSON, output-file, incomplete-result, and explicit
+  repository-unavailability conventions wherever the selected reports support them.
+
+## Boundaries
+
+- `combo` remains available and retains its fixed, discovery-keyed composition.
+- Modes without a collection report, currently including `info`, are not selectable for a
+  combined report.
+- List files provide report names only; they are not configuration files and do not introduce
+  comments, report options, or shell-style quoting.
+- This change does not make processor-specific options automatically available to the new
+  multi-report invocation. That routing concern remains independent from the queued
+  `add-combo-arg-forwarding` change.
+- The combined JSON document remains dynamic composition of standalone report documents; it does
+  not create a synthetic combined JSON schema.
+
+## Verification
+
+Exercise direct, file, and standard-input selection; ordered rendering and JSON sections; invalid,
+non-reportable, duplicate, unreadable, and empty selections; one-scan execution; and preservation
+of existing standalone and `combo` behaviour.
