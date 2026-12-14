@@ -71,6 +71,12 @@ class TableReportStyle(ReportStyle):
     def row(self, columns: list[TableColumn], values: list[object]) -> str:
         cells = []
         for column, value in zip(columns, values, strict=True):
+            if isinstance(value, str):
+                value = (
+                    " ".join(value.splitlines())
+                    .replace("\\", "\\\\")
+                    .replace("|", r"\|")
+                )
             cells.append(
                 f"{value:>{column.width}}"
                 if column.align == "right"

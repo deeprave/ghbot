@@ -62,7 +62,11 @@ class ReleaseRepoProcessor:
         self._gh = gh
         self._monitor = monitor
         self._owner_type = owner_type
-        del options
+        self._include_messages = bool(
+            options
+            and options.get("verbose")
+            and options.get("format", "plain") == "plain"
+        )
 
     @property
     def owner(self) -> str:
@@ -120,10 +124,11 @@ class ReleaseRepoProcessor:
             )
         else:
             result.results["releases"] = releases
-            result.results["_release_messages"] = [
-                item.get("body") if isinstance(item, Mapping) else None
-                for item in raw_releases
-            ]
+            if self._include_messages:
+                result.results["_release_messages"] = [
+                    item.get("body") if isinstance(item, Mapping) else None
+                    for item in raw_releases
+                ]
 
 
 def _project_release(value: object) -> dict[str, object]:
@@ -312,12 +317,7 @@ def _table_row(repository: str, release: Mapping[str, object]) -> list[object]:
         release.get("prerelease", "N/A"),
         author_login or "N/A",
     ]
-    return [
-        " ".join(value.splitlines()).replace("|", r"\|")
-        if isinstance(value, str)
-        else value
-        for value in values
-    ]
+    return values
 
 
 def _release_label(release: Mapping[str, object]) -> str:

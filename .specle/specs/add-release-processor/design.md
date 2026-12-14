@@ -62,7 +62,7 @@ with nullable `login`, so an omitted GitHub author remains distinguishable from 
 Drafts and prereleases are included without filtering.
 
 GitHub's returned release body is retained separately from the public release record as an
-optional release message. It is not added to the JSON document or schema. The root CLI records the
+optional release message only for verbose plain output. It is not added to the JSON document or schema. The root CLI records the
 global `--verbose` choice in mode configuration; standalone and combo release collections use that
 option only for plain rendering.
 
@@ -96,8 +96,9 @@ Table output uses one row per release, making multi-release repositories usable 
 Markdown renderers. It includes repository, tag, title, creation and publication times,
 draft/prerelease flags, and author. Empty or unavailable repositories remain visible with the
 established N/A treatment. It does not include potentially multi-line release messages.
-Escape table-cell pipes and replace line breaks with spaces so release titles remain within a
-single Markdown table cell and row.
+All report modes use the shared Markdown table renderer. It escapes backslashes and pipes and
+normalises line breaks once at the rendering boundary; callers pass unescaped values. Existing
+headings, ordering, and applicable alignment remain stable.
 
 JSON emits the exact schema document. `--output` writes the same selected renderer. The combo
 report includes the release document as a `release` section rather than defining a separate

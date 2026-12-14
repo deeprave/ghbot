@@ -33,6 +33,7 @@ from ghbot.report_style import (
     JSONReportStyle,
     PlainReportStyle,
     ReportStyle,
+    TableColumn,
     TableReportStyle,
     output_format,
     write_report,
@@ -338,8 +339,12 @@ class DriftCollectionReport:
             return style.render_lines(lines)
         assert isinstance(style, TableReportStyle)
         if reportable:
-            lines.extend(["", _table_header(), _table_separator()])
-            lines.extend(_table_row(result) for result in reportable)
+            lines.extend(
+                ["", style.header(_TABLE_COLUMNS), style.separator(_TABLE_COLUMNS)]
+            )
+            lines.extend(
+                style.row(_TABLE_COLUMNS, _table_row(result)) for result in reportable
+            )
         return style.render_lines(lines)
 
 
@@ -491,16 +496,38 @@ def _repository_heading(result: RepoResult) -> str:
     return f"{name} ({result.status}: {result.reason})" if result.reason else name
 
 
-def _table_header() -> str:
-    return f"|{'Repository':<48}|{' Release':>16}|{' Published':>22}|{' Branch':>16}|{' Commits':>16}|{' PyPI':>16}|"
+_TABLE_COLUMNS = [
+    TableColumn("Repository", 48),
+    *(
+        TableColumn(name, width, "right")
+        for name, width in (
+            (" Release", 16),
+            (" Published", 22),
+            (" Branch", 16),
+            (" Commits", 16),
+            (" PyPI", 16),
+        )
+    ),
+]
 
 
-def _table_separator() -> str:
-    return "|" + "|".join("-" * width for width in (48, 16, 22, 16, 16, 16)) + "|"
-
-
-def _table_row(result: RepoResult) -> str:
-    return f"|{_table_repository(result):<48}|{display_metric(result, 'latest_release_tag', result.results.get('latest_release_tag')):>16}|{display_metric(result, 'latest_release_published_at', result.results.get('latest_release_published_at')):>22}|{display_metric(result, 'default_branch', result.results.get('default_branch')):>16}|{display_metric(result, 'commits_since_release', result.results.get('commits_since_release')):>16}|{_pypi_metric(result):>16}|"
+def _table_row(result: RepoResult) -> list[object]:
+    return [
+        _table_repository(result),
+        display_metric(
+            result, "latest_release_tag", result.results.get("latest_release_tag")
+        ),
+        display_metric(
+            result,
+            "latest_release_published_at",
+            result.results.get("latest_release_published_at"),
+        ),
+        display_metric(result, "default_branch", result.results.get("default_branch")),
+        display_metric(
+            result, "commits_since_release", result.results.get("commits_since_release")
+        ),
+        _pypi_metric(result),
+    ]
 
 
 def _table_repository(result: RepoResult) -> str:

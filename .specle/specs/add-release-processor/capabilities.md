@@ -22,6 +22,7 @@ lists every GitHub release returned for each selected repository.
   retrieval.
 - Table output keeps release metadata within its intended row and column when it contains pipes
   or line breaks.
+- All report Markdown tables use shared cell rendering, with escaping applied once.
 
 #### Scenarios
 

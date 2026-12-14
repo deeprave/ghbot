@@ -35,3 +35,12 @@
 
 - [x] 4.1 Validate the revised representative release JSON contract and run the required
   `uv run` pytest, Ruff, ty, and format gates. (Files: relevant release tests and schema.)
+
+## 5. Address PR review
+
+- [x] 5.1 Centralise Markdown table cell escaping and line-break handling; migrate activity, drift,
+  issues, security, and release tables to the shared renderer. Audit callers for double escaping,
+  preserving headings, ordering and alignment. Exercise representative output and special values.
+- [x] 5.2 Retain release messages only when verbose plain output requires them, in standalone and
+  combo processing, without changing public JSON or table output. Exercise both retention paths.
+- [x] 5.3 Run all required quality gates and verify the revised behaviour.

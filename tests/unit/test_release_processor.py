@@ -64,7 +64,9 @@ async def test_collects_every_release_with_nullable_metadata_and_states():
         ]
     )
 
-    result = await ReleaseRepoProcessor("owner", "repo", gh, Monitor()).run()
+    result = await ReleaseRepoProcessor(
+        "owner", "repo", gh, Monitor(), {"verbose": True, "format": "plain"}
+    ).run()
 
     assert result.status == "success"
     assert result.results["releases"] == [
@@ -95,6 +97,37 @@ async def test_collects_every_release_with_nullable_metadata_and_states():
         )
     ]
     assert result.results["_release_messages"] == [None, "Release notes"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "options",
+    [
+        {},
+        {"verbose": True, "format": "json"},
+        {"verbose": True, "format": "table"},
+        {"verbose": False, "format": "plain"},
+    ],
+)
+async def test_release_messages_are_not_retained_when_not_displayed(options):
+    result = await ReleaseRepoProcessor(
+        "owner",
+        "repo",
+        GitHub(
+            [
+                {
+                    "tag_name": "v1",
+                    "created_at": "2026-01-01T00:00:00Z",
+                    "draft": False,
+                    "prerelease": False,
+                    "body": "notes",
+                }
+            ]
+        ),
+        Monitor(),
+        options,
+    ).run()
+    assert "_release_messages" not in result.results
 
 
 @pytest.mark.anyio

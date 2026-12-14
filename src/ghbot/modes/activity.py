@@ -34,7 +34,12 @@ from ghbot.processor import (
     report_metadata,
     unavailable_reason,
 )
-from ghbot.report_style import output_format, write_report
+from ghbot.report_style import (
+    TableColumn,
+    TableReportStyle,
+    output_format,
+    write_report,
+)
 from ghbot.runner import run_mode
 
 log = get_logger(__name__)
@@ -1144,36 +1149,57 @@ def _activity_plain(results: list[RepoResult]) -> str:
 
 def _activity_table(results: list[RepoResult]) -> str:
     """Render compact repository comparison rows."""
-    lines = [
-        "|Repository|Last default commit|Contributors|Open PRs|Stale PRs|Dependabot open|Success rate|Last success|Last failure|",
-        "|----------|--------------|------------|--------|---------|---------------|------------|------------|------------|",
+    columns = [
+        TableColumn(name, 0)
+        for name in (
+            "Repository",
+            "Last default commit",
+            "Contributors",
+            "Open PRs",
+            "Stale PRs",
+            "Dependabot open",
+            "Success rate",
+            "Last success",
+            "Last failure",
+        )
     ]
+    style = TableReportStyle()
+    separator_columns = [
+        TableColumn(column.heading, width)
+        for column, width in zip(
+            columns, (10, 14, 12, 8, 9, 15, 12, 12, 12), strict=True
+        )
+    ]
+    lines = [style.header(columns), style.separator(separator_columns)]
     for result in results:
         dependabot = result.results.get("dependabot_pull_requests")
         workflow = result.results.get("workflow")
         lines.append(
-            "|{}|{}|{}|{}|{}|{}|{}|{}|{}|".format(
-                f"{result.owner}/{result.repo}",
-                display_metric(
-                    result,
-                    "default_branch_last_commit_at",
-                    result.results.get("default_branch_last_commit_at"),
-                ),
-                display_metric(
-                    result,
-                    "unique_contributors",
-                    result.results.get("unique_contributors"),
-                ),
-                _nested_metric(result, "open_pull_requests", "count"),
-                _nested_metric(result, "stale_pull_requests", "count"),
-                dependabot.get("open")
-                if isinstance(dependabot, Mapping)
-                else display_metric(result, "dependabot_pull_requests", dependabot),
-                _workflow_table_metric(
-                    result, workflow, "success_rate", percentage=True
-                ),
-                _workflow_table_metric(result, workflow, "last_success_at"),
-                _workflow_table_metric(result, workflow, "last_failure_at"),
+            style.row(
+                columns,
+                [
+                    f"{result.owner}/{result.repo}",
+                    display_metric(
+                        result,
+                        "default_branch_last_commit_at",
+                        result.results.get("default_branch_last_commit_at"),
+                    ),
+                    display_metric(
+                        result,
+                        "unique_contributors",
+                        result.results.get("unique_contributors"),
+                    ),
+                    _nested_metric(result, "open_pull_requests", "count"),
+                    _nested_metric(result, "stale_pull_requests", "count"),
+                    dependabot.get("open")
+                    if isinstance(dependabot, Mapping)
+                    else display_metric(result, "dependabot_pull_requests", dependabot),
+                    _workflow_table_metric(
+                        result, workflow, "success_rate", percentage=True
+                    ),
+                    _workflow_table_metric(result, workflow, "last_success_at"),
+                    _workflow_table_metric(result, workflow, "last_failure_at"),
+                ],
             )
         )
     return "\n".join(lines) + "\n"
