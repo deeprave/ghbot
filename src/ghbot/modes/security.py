@@ -36,6 +36,7 @@ from ghbot.report_style import (
     JSONReportStyle,
     PlainReportStyle,
     ReportStyle,
+    TableColumn,
     TableReportStyle,
     output_format,
     write_report,
@@ -656,8 +657,12 @@ class SecurityCollectionReport:
         assert isinstance(style, TableReportStyle)
         lines = self._summary_lines()
         if active:
-            lines.extend(["", _table_header(), _table_separator()])
-            lines.extend(_table_row(result) for result in active)
+            lines.extend(
+                ["", style.header(_TABLE_COLUMNS), style.separator(_TABLE_COLUMNS)]
+            )
+            lines.extend(
+                style.row(_TABLE_COLUMNS, _table_row(result)) for result in active
+            )
         return style.render_lines(lines)
 
     def _active_results(self) -> list[RepoResult]:
@@ -891,23 +896,26 @@ def _check_run_is_ready(check_run: dict) -> bool:
     }
 
 
-def _table_header() -> str:
-    return (
-        f"|{'Repository':<48}|{' Dependabot ':>16}|{' Scanning ':>16}"
-        f"|{' Dep Sev ':>16}|{' Scan Sec ':>16}|{' Scan Rule ':>16}|{' Secrets ':>16}|{' Dep PRs ':>16}|{' Ready ':>16}|"
-    )
+_TABLE_COLUMNS = [
+    TableColumn("Repository", 48),
+    *(
+        TableColumn(name, 16, "right")
+        for name in (
+            " Dependabot ",
+            " Scanning ",
+            " Dep Sev ",
+            " Scan Sec ",
+            " Scan Rule ",
+            " Secrets ",
+            " Dep PRs ",
+            " Ready ",
+        )
+    ),
+]
 
 
-def _table_separator() -> str:
-    return (
-        "|"
-        + "|".join("-" * width for width in (48, 16, 16, 16, 16, 16, 16, 16, 16))
-        + "|"
-    )
-
-
-def _table_row(result: RepoResult) -> str:
-    values = (
+def _table_row(result: RepoResult) -> list[object]:
+    return [
         _table_repository(result),
         display_metric(
             result, "dependabot_alerts", result.results.get("dependabot_alerts")
@@ -937,11 +945,7 @@ def _table_row(result: RepoResult) -> str:
             "dependabot_ready_pull_requests",
             result.results.get("dependabot_ready_pull_requests"),
         ),
-    )
-    return (
-        f"|{values[0]:<48}|{values[1]:>16}|{values[2]:>16}|{values[3]:>16}|{values[4]:>16}"
-        f"|{values[5]:>16}|{values[6]:>16}|{values[7]:>16}|{values[8]:>16}|"
-    )
+    ]
 
 
 def _table_repository(result: RepoResult) -> str:

@@ -34,9 +34,12 @@ repository scans.
 
 1. FOR every GitHub release returned by the repository, THE report SHALL include `tag_name`,
    nullable `name`, `created_at`, nullable `published_at`, `draft`, `prerelease`, and nullable
-   `author.login`.
+   `author.login` in its human-readable and JSON report representations.
 2. THE report SHALL retain drafts and prereleases rather than filtering them.
 3. THE report SHALL preserve `tag_name` and `name` as distinct fields.
+4. WHEN the global `--verbose` option is active and a release has a non-empty GitHub release
+   message, THE plain human-readable report SHALL include that message for the release. The
+   message SHALL remain outside the normal JSON and table contracts.
 
 ### Requirement 3: Preserve accurate availability semantics
 
@@ -53,4 +56,5 @@ repository scans.
 
 - The report uses GitHub release records only; ordinary tags without releases belong to the tag
   report.
-- It does not retrieve release bodies, assets, downloads, or commit comparisons.
+- It does not report release assets, downloads, or commit comparisons. A returned release body is
+  used only as the optional verbose plain-text message.

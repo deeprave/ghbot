@@ -20,6 +20,7 @@ _CURRENT_SCHEMA_PATHS = {
     "drift": "drift/1.0.json",
     "settings": "settings/1.0.json",
     "activity": "activity/1.1.json",
+    "release": "release/1.0.json",
 }
 _CURRENT_IDS = {
     report: f"ghbot://schemas/{path}" for report, path in _CURRENT_SCHEMA_PATHS.items()

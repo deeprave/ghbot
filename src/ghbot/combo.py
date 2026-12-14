@@ -73,6 +73,11 @@ def combo(
             "format": selected_format,
             **({"labels": show_labels} if mode.name == "issues" else {}),
             **(activity_options if mode.name == "activity" else {}),
+            **(
+                {"verbose": ctx.obj["cfg"].get("verbose", False)}
+                if mode.name == "release"
+                else {}
+            ),
         }
         for mode in modes
     }

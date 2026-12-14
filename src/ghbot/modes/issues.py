@@ -37,6 +37,7 @@ from ghbot.report_style import (
     JSONReportStyle,
     PlainReportStyle,
     ReportStyle,
+    TableColumn,
     TableReportStyle,
     output_format,
     write_report,
@@ -377,16 +378,18 @@ class IssuesCollectionReport:
                 )
             return style.render_lines(lines)
         rows = [(result, item) for result in active for item in _item_records(result)]
+        assert isinstance(style, TableReportStyle)
+        columns = _table_columns(self.labels, self.dates)
         if rows:
             lines.extend(
                 [
                     "",
-                    _table_header(self.labels, self.dates),
-                    _table_separator(self.labels, self.dates),
+                    style.header(columns),
+                    style.separator(columns),
                 ]
             )
             lines.extend(
-                _table_row(result, item, self.labels, self.dates)
+                style.row(columns, _table_row(result, item, self.labels, self.dates))
                 for result, item in rows
             )
         unavailable = [result for result in active if not _item_records(result)]
@@ -394,12 +397,12 @@ class IssuesCollectionReport:
             lines.extend(
                 [
                     "",
-                    _table_header(self.labels, self.dates),
-                    _table_separator(self.labels, self.dates),
+                    style.header(columns),
+                    style.separator(columns),
                 ]
             )
         lines.extend(
-            _unavailable_table_row(result, self.labels, self.dates)
+            style.row(columns, _unavailable_table_row(result, self.labels, self.dates))
             for result in unavailable
         )
         assert isinstance(style, TableReportStyle)
@@ -753,43 +756,57 @@ def _display(value: object) -> int | str:
     return value if isinstance(value, int) else "N/A"
 
 
-def _table_header(labels: bool, dates: bool) -> str:
-    header = f"|{'Repository':<48}|{'#':>6}|{'Type':<5}|{'Description':<50}"
-    header += (
-        f"|{'Dependabot PRs':>16}|{'Dependabot ready':>18}"
-        f"|{'Other PRs':>16}|{'Other ready':>16}"
-    )
+def _table_columns(labels: bool, dates: bool) -> list[TableColumn]:
+    columns = [
+        TableColumn("Repository", 48),
+        TableColumn("#", 6, "right"),
+        TableColumn("Type", 5),
+        TableColumn("Description", 50),
+        TableColumn("Dependabot PRs", 16, "right"),
+        TableColumn("Dependabot ready", 18, "right"),
+        TableColumn("Other PRs", 16, "right"),
+        TableColumn("Other ready", 16, "right"),
+    ]
     if dates:
-        header += f"|{'Created (local)':<22}"
+        columns.append(TableColumn("Created (local)", 22))
     if labels:
-        header += f"|{'Labels':<24}"
-    return header + "|"
+        columns.append(TableColumn("Labels", 24))
+    return columns
 
 
-def _table_separator(labels: bool, dates: bool) -> str:
-    separator = "|" + "|".join("-" * width for width in (48, 6, 5, 50, 16, 18, 16, 16))
-    if dates:
-        separator += "|" + "-" * 22
-    if labels:
-        separator += "|" + "-" * 24
-    return separator + "|"
-
-
-def _table_row(result: RepoResult, item: dict, labels: bool, dates: bool) -> str:
+def _table_row(
+    result: RepoResult, item: dict, labels: bool, dates: bool
+) -> list[object]:
     metrics = _pull_request_metrics(result)
-    row = (
-        f"|{_table_repository(result):<48}|{item['number']:>6}|{item['type']:<5}"
-        f"|{_truncate(item['title'], 50):<50}"
-        f"|{display_metric(result, 'dependabot_open_pull_requests', metrics['dependabot_open_pull_requests']):>16}"
-        f"|{display_metric(result, 'dependabot_merge_ready_pull_requests', metrics['dependabot_merge_ready_pull_requests']):>18}"
-        f"|{display_metric(result, 'other_open_pull_requests', metrics['other_open_pull_requests']):>16}"
-        f"|{display_metric(result, 'other_merge_ready_pull_requests', metrics['other_merge_ready_pull_requests']):>16}"
-    )
+    row = [
+        _table_repository(result),
+        item["number"],
+        item["type"],
+        _truncate(item["title"], 50),
+        display_metric(
+            result,
+            "dependabot_open_pull_requests",
+            metrics["dependabot_open_pull_requests"],
+        ),
+        display_metric(
+            result,
+            "dependabot_merge_ready_pull_requests",
+            metrics["dependabot_merge_ready_pull_requests"],
+        ),
+        display_metric(
+            result, "other_open_pull_requests", metrics["other_open_pull_requests"]
+        ),
+        display_metric(
+            result,
+            "other_merge_ready_pull_requests",
+            metrics["other_merge_ready_pull_requests"],
+        ),
+    ]
     if dates:
-        row += f"|{_format_local_timestamp(item.get('created_at')):<22}"
+        row.append(_format_local_timestamp(item.get("created_at")))
     if labels:
-        row += f"|{', '.join(item.get('labels') or []):<24}"
-    return row + "|"
+        row.append(", ".join(item.get("labels") or []))
+    return row
 
 
 def _repository_heading(result: RepoResult) -> str:
@@ -806,7 +823,9 @@ def _table_repository(result: RepoResult) -> str:
     return f"{name} ({result.status}: {result.reason})" if result.reason else name
 
 
-def _unavailable_table_row(result: RepoResult, labels: bool, dates: bool) -> str:
+def _unavailable_table_row(
+    result: RepoResult, labels: bool, dates: bool
+) -> list[object]:
     reason = result.reason or next(
         (unavailable.reason for unavailable in result.unavailable.values()),
         "unavailable",

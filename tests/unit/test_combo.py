@@ -66,6 +66,24 @@ def test_combo_forwards_labels_only_to_issues_mode():
     assert "labels" not in run_combo.await_args.args[2]["security"]
 
 
+def test_combo_forwards_verbose_to_release():
+    from ghbot.combo import combo
+
+    modes = (_mode("security"), _mode("release"))
+    report = MagicMock(render=MagicMock(return_value="report\n"))
+    with (
+        patch("ghbot.combo.combinable_modes", return_value=modes),
+        patch("ghbot.combo.run_combo", new=AsyncMock(return_value=report)) as run_combo,
+        patch("ghbot.combo.write_report"),
+    ):
+        result = CliRunner().invoke(combo, [], obj={"cfg": {"verbose": True}})
+    assert result.exit_code == 0
+    assert run_combo.await_args.args[2] == {
+        "security": {"format": "plain"},
+        "release": {"format": "plain", "verbose": True},
+    }
+
+
 def test_combo_forwards_activity_controls_only_to_activity_mode():
     from ghbot.combo import combo
 

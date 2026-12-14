@@ -9,6 +9,7 @@ from referencing import Registry, Resource
 from ghbot.modes.activity import ActivityCollectionReport
 from ghbot.modes.drift import DriftCollectionReport
 from ghbot.modes.issues import IssuesCollectionReport
+from ghbot.modes.release import ReleaseCollectionReport
 from ghbot.modes.security import SecurityCollectionReport
 from ghbot.modes.settings import SettingsCollectionReport
 from ghbot.processor import RepoResult, record_unavailable
@@ -30,6 +31,7 @@ def _registry() -> Registry:
         "ghbot://schemas/drift/1.0.json",
         "ghbot://schemas/settings/1.0.json",
         "ghbot://schemas/activity/1.1.json",
+        "ghbot://schemas/release/1.0.json",
     ],
 )
 def test_standalone_schema_rejects_a_document_missing_required_report_fields(schema_id):
@@ -66,6 +68,7 @@ def test_current_security_schema_describes_the_delivered_fields():
         ("drift", DriftCollectionReport().document()),
         ("settings", SettingsCollectionReport().document()),
         ("activity", ActivityCollectionReport().document()),
+        ("release", ReleaseCollectionReport().document()),
     ],
 )
 def test_standalone_schemas_allow_additive_top_level_properties(report, document):
@@ -80,6 +83,7 @@ def test_json_rendering_preserves_collection_document_shape():
         DriftCollectionReport(),
         SettingsCollectionReport(),
         ActivityCollectionReport(),
+        ReleaseCollectionReport(),
     )
 
     for collection in collections:
@@ -94,6 +98,7 @@ def test_json_rendering_preserves_collection_document_shape():
         ("drift", DriftCollectionReport().document()),
         ("settings", SettingsCollectionReport().document()),
         ("activity", ActivityCollectionReport().document()),
+        ("release", ReleaseCollectionReport().document()),
     ],
 )
 def test_current_schema_validates_real_empty_collection_output(report, document):

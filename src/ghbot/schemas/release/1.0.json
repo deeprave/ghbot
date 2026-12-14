@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghbot://schemas/release/1.0.json",
+  "title": "ghbot release report 1.0",
+  "type": "object",
+  "required": ["summary", "repositories"],
+  "properties": {
+    "complete": {"type": "boolean"},
+    "abort_reason": {"type": ["string", "null"], "enum": ["rate_limited", "task_failed", null]},
+    "not_processed": {"type": "array", "items": {"type": "object"}},
+    "summary": {"$ref": "#/$defs/summary"},
+    "repositories": {"type": "array", "items": {"$ref": "#/$defs/repository"}}
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "summary": {
+      "type": "object",
+      "required": ["repos_scanned", "releases"],
+      "properties": {
+        "repos_scanned": {"type": "integer", "minimum": 0},
+        "releases": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": true
+    },
+    "unavailable": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["reason"],
+        "properties": {
+          "reason": {"enum": ["not_found", "forbidden", "disabled", "error"]},
+          "message": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "repository": {
+      "type": "object",
+      "required": ["owner", "repo", "repository", "releases"],
+      "properties": {
+        "owner": {"type": "string"},
+        "repo": {"type": "string"},
+        "repository": {"type": "string"},
+        "releases": {"type": ["array", "null"], "items": {"$ref": "#/$defs/release"}},
+        "status": {"enum": ["success", "partial", "failed", "skipped"]},
+        "reason": {"enum": ["not_found", "forbidden", "archived", "error"]},
+        "unavailable": {"$ref": "#/$defs/unavailable"}
+      },
+      "additionalProperties": true
+    },
+    "release": {
+      "type": "object",
+      "required": ["tag_name", "name", "created_at", "published_at", "draft", "prerelease", "author"],
+      "properties": {
+        "tag_name": {"type": "string"},
+        "name": {"type": ["string", "null"]},
+        "created_at": {"type": "string"},
+        "published_at": {"type": ["string", "null"]},
+        "draft": {"type": "boolean"},
+        "prerelease": {"type": "boolean"},
+        "author": {
+          "type": "object",
+          "required": ["login"],
+          "properties": {"login": {"type": ["string", "null"]}},
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

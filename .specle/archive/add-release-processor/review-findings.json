@@ -1,0 +1,183 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "question": "Does the release processor expose every required release field and preserve the established failure contract across all report formats?",
+  "scope": "add-release-processor",
+  "status": "resolved",
+  "sources": [
+    {
+      "id": "independent-review-2026-12-14",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-add-release-processor"
+    },
+    {
+      "id": "independent-rereview-2026-12-14",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-revised-release-processor"
+    },
+    {
+      "id": "independent-final-review-2026-12-14",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-release-table-fix"
+    },
+    {
+      "id": "sourcery-pr87-6325240533",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/87#pullrequestreview-6325240533",
+      "revision": "049ae19fa9869e87d722ac5d93e8a6241b9cf83d"
+    },
+    {
+      "id": "independent-shared-table-review-2026-12-14",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-shared-table-and-release-retention"
+    }
+  ],
+  "items": [
+    {
+      "id": "independent-1",
+      "source_ids": ["independent-review-2026-12-14"],
+      "severity": "P3",
+      "description": "Plain and table renderers omit required release metadata.",
+      "evidence": "src/ghbot/modes/release.py:277 and :291 omit created_at from table output and title, timestamps, and author from plain output.",
+      "analysis": "A release title, creation/publication timestamps, and author are part of the required report metadata, but a human report currently exposes only the tag and draft/prerelease state.",
+      "recommendation": "Render all specified metadata in plain output and include created_at in table rows and columns, with direct format coverage.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "Accepted the missing-metadata fix and expanded it: verbose release reporting must also include the GitHub release message when present.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-release-processor"
+      }
+    },
+    {
+      "id": "independent-2",
+      "source_ids": ["independent-review-2026-12-14"],
+      "severity": "P4",
+      "description": "Fatal and secondary-rate-limit propagation lacks direct coverage.",
+      "evidence": "tests/unit/test_release_processor.py:117 tests only GitHubPrimaryRateLimitError.",
+      "analysis": "The release processor must preserve all fatal errors and both rate-limit variants, but the direct test currently exercises only the primary rate-limit path.",
+      "recommendation": "Cover primary and secondary rate limits plus a non-rate-limit FatalError as unchanged propagation.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Exercise the complete documented propagation contract for both rate-limit variants and ordinary fatal errors.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-release-processor"
+      }
+    },
+    {
+      "id": "independent-3",
+      "source_ids": ["independent-rereview-2026-12-14"],
+      "severity": "P3",
+      "description": "Release titles containing pipes or newlines break table output.",
+      "evidence": "src/ghbot/modes/release.py:308 passes release names to the pipe-delimited table renderer without escaping.",
+      "analysis": "A title such as API | CLI adds a table column; a newline creates an extra row.",
+      "recommendation": "Escape pipes and normalise line breaks in table cells.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Keep release table rows and columns intact for titles containing pipes or line breaks.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-release-processor"
+      },
+      "outcome": "Table cells escape pipes and normalise line breaks; verification and independent review passed."
+    },
+    {
+      "id": "pr87-4908771627",
+      "source_ids": ["sourcery-pr87-6325240533"],
+      "severity": "P3",
+      "description": "Release text can contain terminal control sequences.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/87#discussion_r4908771627; src/ghbot/modes/release.py:268 and :273",
+      "analysis": "Release titles and messages from GitHub are rendered without filtering terminal escape sequences.",
+      "recommendation": "Remove or escape terminal control sequences in human-readable release output.",
+      "state": "decided", "decision": "decline", "route": null,
+      "rationale": "The user considers deliberate terminal-control content sufficiently unlikely for the intended use."
+    },
+    {
+      "id": "pr87-4908771644",
+      "source_ids": ["sourcery-pr87-6325240533"],
+      "severity": "P3",
+      "description": "Backslashes immediately before pipes can break Markdown table cells.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/87#discussion_r4908771644; src/ghbot/modes/release.py:316",
+      "analysis": "Pipe escaping does not account for preceding backslashes.",
+      "recommendation": "Use the shared Markdown table renderer for all reports, centralise cell escaping and line-break handling there, and remove caller-side escaping to prevent double escaping.",
+      "state": "decided", "decision": "vary", "route": "revise",
+      "rationale": "The user directed that all Markdown tables use the shared renderer, with escaping implemented once and checked for double escaping. Activity, drift, issues and security currently build their own rows.",
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-release-processor"},
+      "outcome": "All report tables now use shared cell rendering, escaping each value once."
+    },
+    {
+      "id": "pr87-4908771634",
+      "source_ids": ["sourcery-pr87-6325240533"],
+      "severity": "P4",
+      "description": "Release bodies are retained even when the selected format cannot display them.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/87#discussion_r4908771634; src/ghbot/modes/release.py:123",
+      "analysis": "Every collected body remains in the results until rendering, including non-verbose and JSON or table reports.",
+      "recommendation": "Retain release bodies only for verbose plain output.",
+      "state": "decided", "decision": "accept", "route": "revise",
+      "rationale": "Avoid retaining release messages when the selected output cannot display them.",
+      "dispatch": {"state": "completed", "workflow": "revise", "execution": "in-place", "resulting_change": "add-release-processor"},
+      "outcome": "Release messages are retained only for verbose plain output."
+    },
+    {
+      "id": "pr87-4908771630",
+      "source_ids": ["sourcery-pr87-6325240533"],
+      "severity": "P5",
+      "description": "Sourcery claims empty and unavailable release tables have the wrong number of cells.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/87#discussion_r4908771630; src/ghbot/modes/release.py:231 and :277",
+      "analysis": "The table defines eight columns, and both branches return eight cells; existing empty-table rendering passes.",
+      "recommendation": "Decline: the claimed nine-column mismatch does not exist.",
+      "state": "decided", "decision": "decline", "route": null,
+      "rationale": "Both empty and unavailable rows match the eight defined table columns."
+    },
+    {
+      "id": "pr87-4908771650",
+      "source_ids": ["sourcery-pr87-6325240533"],
+      "severity": "P5",
+      "description": "The release command test checks only the final output write.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/87#discussion_r4908771650; tests/unit/test_release_report_mode.py:41",
+      "analysis": "The existing test asserts the final write call rather than each format's call; production uses one shared write path.",
+      "recommendation": "Decide whether additional assertions are worthwhile for the existing test.",
+      "state": "decided", "decision": "decline", "route": null,
+      "rationale": "All formats use the same unconditional output-write call; additional call assertions are unnecessary."
+    }
+  ],
+  "recommendations": [
+    {
+      "source_ids": ["independent-review-2026-12-14"],
+      "outcome": "TRIAGED",
+      "rationale": "Revise the release-report contract for full human-readable metadata and verbose release messages, then complete propagation coverage."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797228383,
+      "source_ids": ["sourcery-pr87-6325240533"],
+      "item_ids": ["pr87-4908771627", "pr87-4908771644", "pr87-4908771634", "pr87-4908771630", "pr87-4908771650"],
+      "counts": {"total": 5, "accepted": 1, "varied": 1, "no_action": 3, "dispatched": 2, "completed": 2, "pending": 0, "failed": 0}
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797225724,
+      "source_ids": ["independent-rereview-2026-12-14"],
+      "item_ids": ["independent-3"],
+      "counts": {"total": 1, "accepted": 1, "varied": 0, "no_action": 0, "dispatched": 1, "completed": 1, "pending": 0, "failed": 0}
+    }
+  ],
+  "risks": [],
+  "outcome_change": null
+}

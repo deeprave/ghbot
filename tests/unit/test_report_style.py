@@ -41,6 +41,11 @@ def test_markdown_table_style_applies_columns_and_alignment():
     assert style.row(columns, ["api", 3]) == "|api   |    3|"
 
 
+def test_markdown_cells_escape_once_and_remain_on_one_row():
+    style = MarkdownTableReportStyle()
+    assert style.row([TableColumn("Name", 0)], ["a\\|b\nnext"]) == "|a\\\\\\|b next|"
+
+
 def test_write_report_writes_utf8_file(tmp_path):
     output = tmp_path / "report.txt"
     write_report("hello\n", output)
