@@ -79,6 +79,7 @@ def test_leading_schema_lists_current_installed_schemas():
         {"name": "drift", "id": "ghbot://schemas/drift/1.0.json"},
         {"name": "settings", "id": "ghbot://schemas/settings/1.0.json"},
         {"name": "activity", "id": "ghbot://schemas/activity/1.1.json"},
+        {"name": "release", "id": "ghbot://schemas/release/1.0.json"},
     ]
 
 

@@ -246,6 +246,7 @@ def cli(
         cfg["owners"], repositories, repository_files[0] if repository_files else None
     )
     console_level = "debug" if verbose else "warn" if quiet else "info"
+    cfg["verbose"] = verbose
     configure(
         console_level=console_level,
         log_file=cfg.get("log-file"),

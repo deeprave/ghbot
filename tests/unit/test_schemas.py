@@ -21,6 +21,7 @@ from ghbot.schemas import (
         ("drift", "ghbot://schemas/drift/1.0.json"),
         ("settings", "ghbot://schemas/settings/1.0.json"),
         ("activity", "ghbot://schemas/activity/1.1.json"),
+        ("release", "ghbot://schemas/release/1.0.json"),
     ],
 )
 def test_current_schema_resolves_each_report_identity(report, schema_id):
@@ -58,6 +59,7 @@ def test_schema_ids_lists_current_packaged_resources():
         "ghbot://schemas/drift/1.0.json",
         "ghbot://schemas/settings/1.0.json",
         "ghbot://schemas/activity/1.1.json",
+        "ghbot://schemas/release/1.0.json",
     )
 
 
@@ -68,6 +70,7 @@ def test_schema_entries_list_current_report_id_pairs():
         ("drift", "ghbot://schemas/drift/1.0.json"),
         ("settings", "ghbot://schemas/settings/1.0.json"),
         ("activity", "ghbot://schemas/activity/1.1.json"),
+        ("release", "ghbot://schemas/release/1.0.json"),
     )
 
 

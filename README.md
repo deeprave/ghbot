@@ -151,6 +151,18 @@ uvx ghbot --owner acme settings [--plain | --json] [--output FILE]
 
 Settings is intentionally standalone: it has no table format and is not included in `combo`.
 
+### `release` — GitHub release inventory
+
+Lists every GitHub release, including drafts and prereleases, with its tag, optional title,
+timestamps, lifecycle state, and author. With global `--verbose`, plain output also includes
+release messages when present. Tag-only refs, release assets, and download metrics are excluded.
+
+```bash
+uvx ghbot --owner acme release [--plain | --table | --json] [--output FILE]
+```
+
+`release` is included in `combo`.
+
 ### `activity` — repository maintenance activity
 
 Reports commit and release recency, contributors, pull-request and issue lifecycles, Dependabot
@@ -170,10 +182,10 @@ lists indicate that the corresponding accessible setting has no entries.
 ### `combo` — combined repository posture
 
 Runs every built-in mode with a report `combine_key` in one repository-discovery pass. Today this
-combines `security`, `issues`, `drift`, and `activity`, in that order; `info` is intentionally excluded because
+combines `security`, `issues`, `drift`, `activity`, and `release`, in that order; `info` is intentionally excluded because
 it has no collection report or `combine_key`. Plain and table output contain labelled sections for
 each mode. JSON nests each standalone report schema under its mode name, for example
-`{"security": {...}, "issues": {...}, "drift": {...}, "activity": {...}}`.
+`{"security": {...}, "issues": {...}, "drift": {...}, "activity": {...}, "release": {...}}`.
 
 ```bash
 uvx ghbot --owner acme combo [--plain | --table | --json] [--labels] [--since TIMESTAMP] [--stale-days DAYS] [--depth N] [--output FILE]
@@ -201,8 +213,8 @@ currently render a stdout report.
 The versioned schema resources have `$id` values. Reports themselves retain their established JSON
 shapes; `$id` is not added to a report instance. The current resource identifiers are
 `ghbot://schemas/security/1.1.json`, `ghbot://schemas/issues/1.0.json`,
-`ghbot://schemas/drift/1.0.json`, `ghbot://schemas/settings/1.0.json`, and
-`ghbot://schemas/activity/1.1.json`. Installed resources describe current report output; consumers
+`ghbot://schemas/drift/1.0.json`, `ghbot://schemas/settings/1.0.json`,
+`ghbot://schemas/activity/1.1.json`, and `ghbot://schemas/release/1.0.json`. Installed resources describe current report output; consumers
 that retain historical data also retain the matching schema resource.
 
 Retrieve one installed schema from the command line by report identity or exact canonical ID:

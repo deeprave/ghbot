@@ -22,6 +22,7 @@ def test_built_distributions_contain_every_schema_resource(tmp_path: Path):
         "ghbot/schemas/drift/1.0.json",
         "ghbot/schemas/settings/1.0.json",
         "ghbot/schemas/activity/1.1.json",
+        "ghbot/schemas/release/1.0.json",
     }
     wheel = next(tmp_path.glob("*.whl"))
     with zipfile.ZipFile(wheel) as archive:
@@ -31,7 +32,7 @@ def test_built_distributions_contain_every_schema_resource(tmp_path: Path):
         (
             "ghbot://schemas/security/1.1.json|ghbot://schemas/issues/1.0.json|"
             "ghbot://schemas/drift/1.0.json|ghbot://schemas/settings/1.0.json|"
-            "ghbot://schemas/activity/1.1.json"
+            "ghbot://schemas/activity/1.1.json|ghbot://schemas/release/1.0.json"
         )
     ]
 

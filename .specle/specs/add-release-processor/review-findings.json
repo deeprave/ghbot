@@ -1,0 +1,104 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "question": "Does the release processor expose every required release field and preserve the established failure contract across all report formats?",
+  "scope": "add-release-processor",
+  "status": "resolved",
+  "sources": [
+    {
+      "id": "independent-review-2026-12-14",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-add-release-processor"
+    },
+    {
+      "id": "independent-rereview-2026-12-14",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-revised-release-processor"
+    },
+    {
+      "id": "independent-final-review-2026-12-14",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-release-table-fix"
+    }
+  ],
+  "items": [
+    {
+      "id": "independent-1",
+      "source_ids": ["independent-review-2026-12-14"],
+      "severity": "P3",
+      "description": "Plain and table renderers omit required release metadata.",
+      "evidence": "src/ghbot/modes/release.py:277 and :291 omit created_at from table output and title, timestamps, and author from plain output.",
+      "analysis": "A release title, creation/publication timestamps, and author are part of the required report metadata, but a human report currently exposes only the tag and draft/prerelease state.",
+      "recommendation": "Render all specified metadata in plain output and include created_at in table rows and columns, with direct format coverage.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "Accepted the missing-metadata fix and expanded it: verbose release reporting must also include the GitHub release message when present.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-release-processor"
+      }
+    },
+    {
+      "id": "independent-2",
+      "source_ids": ["independent-review-2026-12-14"],
+      "severity": "P4",
+      "description": "Fatal and secondary-rate-limit propagation lacks direct coverage.",
+      "evidence": "tests/unit/test_release_processor.py:117 tests only GitHubPrimaryRateLimitError.",
+      "analysis": "The release processor must preserve all fatal errors and both rate-limit variants, but the direct test currently exercises only the primary rate-limit path.",
+      "recommendation": "Cover primary and secondary rate limits plus a non-rate-limit FatalError as unchanged propagation.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Exercise the complete documented propagation contract for both rate-limit variants and ordinary fatal errors.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-release-processor"
+      }
+    },
+    {
+      "id": "independent-3",
+      "source_ids": ["independent-rereview-2026-12-14"],
+      "severity": "P3",
+      "description": "Release titles containing pipes or newlines break table output.",
+      "evidence": "src/ghbot/modes/release.py:308 passes release names to the pipe-delimited table renderer without escaping.",
+      "analysis": "A title such as API | CLI adds a table column; a newline creates an extra row.",
+      "recommendation": "Escape pipes and normalise line breaks in table cells.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Keep release table rows and columns intact for titles containing pipes or line breaks.",
+      "route": "revise",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-release-processor"
+      },
+      "outcome": "Table cells escape pipes and normalise line breaks; verification and independent review passed."
+    }
+  ],
+  "recommendations": [
+    {
+      "source_ids": ["independent-review-2026-12-14"],
+      "outcome": "TRIAGED",
+      "rationale": "Revise the release-report contract for full human-readable metadata and verbose release messages, then complete propagation coverage."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797225724,
+      "source_ids": ["independent-rereview-2026-12-14"],
+      "item_ids": ["independent-3"],
+      "counts": {"total": 1, "accepted": 1, "varied": 0, "no_action": 0, "dispatched": 1, "completed": 1, "pending": 0, "failed": 0}
+    }
+  ],
+  "risks": [],
+  "outcome_change": null
+}

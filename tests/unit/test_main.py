@@ -50,17 +50,19 @@ def test_root_help_lists_only_scan_commands_with_consistent_descriptions():
         "Scan for open issues and pull requests.",
         "Scan for open security alerts.",
         "Scan for repository settings.",
+        "Scan for GitHub releases.",
     ):
         assert description in result.output
 
 
 def test_package_mode_imports_remain_modules():
-    from ghbot.modes import drift, issues, security, settings
+    from ghbot.modes import drift, issues, release, security, settings
 
     assert drift.MODE.name == "drift"
     assert issues.MODE.name == "issues"
     assert security.MODE.name == "security"
     assert settings.MODE.name == "settings"
+    assert release.MODE.name == "release"
 
 
 def test_info_subcommand_runs_the_info_processor():
@@ -118,6 +120,29 @@ def test_env_flag_applies_before_drift_mode():
 
     assert result.exit_code == 0
     assert run_mode.await_args.args[0]["env"] is True
+
+
+@pytest.mark.parametrize("command", ["release", "combo"])
+def test_global_verbose_reaches_release_reporting(command):
+    target = (
+        "ghbot.modes.release.run_mode"
+        if command == "release"
+        else "ghbot.combo.run_combo"
+    )
+    with (
+        patch(target, new=AsyncMock()) as run,
+        patch("ghbot.__main__.configure"),
+    ):
+        run.return_value = MagicMock(
+            render=MagicMock(return_value="report\n"), exit_code=0
+        )
+        from ghbot.__main__ import cli
+
+        result = CliRunner().invoke(cli, ["--verbose", command])
+
+    assert result.exit_code == 0
+    options = run.await_args.args[2]
+    assert (options if command == "release" else options["release"])["verbose"] is True
 
 
 def test_rate_limit_options_apply_before_info_mode():
