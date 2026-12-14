@@ -1,0 +1,25 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "created_at": 1797199122,
+  "activated_at": 1797288004,
+  "progress": {"completed": 3, "total": 3},
+  "verification": {"status": "pass"},
+  "review": {"status": "pass", "findings": 0},
+  "delivery": {
+    "reference": "https://github.com/deeprave/ghbot/pull/90",
+    "head_branch": "feature/update-readme",
+    "target_branch": "main",
+    "commit": "aec6505",
+    "completion": {
+      "reference": "https://github.com/deeprave/ghbot/pull/90",
+      "head_branch": "feature/update-readme",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "updated_at": 1797288340,
+  "archived_at": 1797290899
+}
