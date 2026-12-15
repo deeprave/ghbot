@@ -1,0 +1,33 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "created_at": 1797215225,
+  "activated_at": 1797308038,
+  "progress": {
+    "completed": 4,
+    "total": 4
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/ghbot/pull/91",
+    "head_branch": "feature/combine-repo-command",
+    "target_branch": "main",
+    "commit": "f63afd0",
+    "completion": {
+      "reference": "https://github.com/deeprave/ghbot/pull/91",
+      "head_branch": "feature/combine-repo-command",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "updated_at": 1797336499,
+  "archived_at": 1797337088
+}

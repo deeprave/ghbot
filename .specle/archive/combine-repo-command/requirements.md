@@ -64,6 +64,8 @@ authenticates or scans, so that automation can correct command construction safe
    actionable usage error.
 3. All repository source parsing and validation SHALL complete before authentication or repository
    scanning begins.
+4. Repeated `--repo @-` SHALL raise a clear usage error because standard input can be consumed
+   only once.
 
 ### Requirement 4: Reserve standard input for one selector
 

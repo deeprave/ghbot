@@ -1,0 +1,141 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "question": "Does unified repository input preserve selection semantics and reject invalid sources before scanning?",
+  "scope": "combine-repo-command",
+  "status": "resolved",
+  "sources": [
+    {
+      "id": "independent-repo-review-2026-12-15",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-combine-repo-command"
+    },
+    {
+      "id": "independent-repo-rereview-2026-12-15",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-combine-repo-command-after-revision"
+    },
+    {
+      "id": "sourcery-pr91-6349871853",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/91#pullrequestreview-6349871853",
+      "revision": "8cdc2a982b54425928c954c519da89aab7f0c3c1"
+    },
+    {
+      "id": "independent-stdin-review-2026-12-15",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-repeated-stdin-follow-up"
+    }
+  ],
+  "items": [
+    {
+      "id": "independent-1",
+      "source_ids": [
+        "independent-repo-review-2026-12-15"
+      ],
+      "severity": "P2",
+      "description": "Expanded list entries can contain @ in repository names.",
+      "evidence": "src/ghbot/__main__.py:121; requirements.md boundaries exclude @ from repository name grammar.",
+      "analysis": "A file containing @other.txt can become owner/@other.txt and proceed towards authentication rather than failing as invalid input.",
+      "recommendation": "Reject @ in expanded repository names with a usage error before authentication.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "GitHub repository names do not permit @; invalid expanded names should fail before scanning.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "combine-repo-command"
+      },
+      "outcome": "Repository entries containing @ are rejected before authentication."
+    },
+    {
+      "id": "pr91-stdin-repeat",
+      "source_ids": [
+        "sourcery-pr91-6349871853"
+      ],
+      "severity": "P3",
+      "description": "Repeated stdin selection reads EOF and fails.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/91#discussion_r4928509564",
+      "analysis": "The second --repo @- reads the already-consumed stream and fails as empty.",
+      "recommendation": "Decide whether to reuse stdin entries or reject repeated stdin selection explicitly.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Standard input can be consumed only once; reject a repeated --repo @- with a clear error.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "combine-repo-command"
+      },
+      "outcome": "Repeated stdin selection is rejected before reading stdin."
+    },
+    {
+      "id": "pr91-large-list",
+      "source_ids": [
+        "sourcery-pr91-6349871853"
+      ],
+      "severity": "P4",
+      "description": "Very large or unbounded input can exhaust memory.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/91#discussion_r4928509547",
+      "analysis": "Input is fully read and parsed in memory; exhaustion requires exceptionally large or unbounded local input.",
+      "recommendation": "Decline an arbitrary limit unless a practical need emerges.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Self-inflicted resource exhaustion does not justify an arbitrary input limit.",
+      "outcome": "Declined an arbitrary limit on local repository-list input."
+    }
+  ],
+  "recommendations": [],
+  "risks": [],
+  "outcome_change": null,
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797331886,
+      "source_ids": [
+        "independent-repo-review-2026-12-15"
+      ],
+      "item_ids": [
+        "independent-1"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797337088,
+      "source_ids": [
+        "sourcery-pr91-6349871853"
+      ],
+      "item_ids": [
+        "pr91-stdin-repeat",
+        "pr91-large-list"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

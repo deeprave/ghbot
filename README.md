@@ -100,6 +100,18 @@ uvx ghbot --owner acme,globex issues --json --labels
 
 (From a source checkout, use `uv run ghbot …` instead of `uvx ghbot …`.)
 
+Use repeatable `--repo` to select specific repositories, a UTF-8 list file, or standard input:
+
+```bash
+uvx ghbot --repo acme/service --repo @repositories.txt security
+printf 'acme/service\nacme/tools\n' | uvx ghbot --repo @- issues
+```
+
+List files and standard input accept comma- or line-separated names; blank lines and lines
+beginning with `#` are ignored. Sources are expanded in the order supplied. Bare repository names
+require configured owners; qualified `owner/repo` names do not. Duplicate selections are skipped
+case-insensitively, retaining the first spelling.
+
 ## Commands (built-in processors)
 
 ### `security` — open security findings

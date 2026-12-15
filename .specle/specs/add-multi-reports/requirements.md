@@ -45,6 +45,9 @@ pipeline, so that I can reuse and generate selections without shell argument ass
    duplicate detection across all sources.
 4. An unreadable or undecodable file, unavailable standard input, or expansion producing no
    report names SHALL produce a clear usage error before a scan begins.
+5. When repository selection also supports `--repo @-`, an invocation requesting standard input
+   for both repository and report lists SHALL fail before either list is read, explaining that
+   standard input can supply only one selector. File-backed lists may be combined.
 
 ### Requirement 3: Collect and render the selected reports together
 

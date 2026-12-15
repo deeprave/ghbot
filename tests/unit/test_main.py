@@ -2,13 +2,16 @@
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import click
 import pytest
 from click.testing import CliRunner
 
 from ghbot.processor import InfoRepoProcessor
 
 
-def _capture_info_config(args: list[str]) -> tuple[object, dict]:
+def _capture_info_config(
+    args: list[str], *, input: str | bytes | None = None
+) -> tuple[object, dict]:
     captured: dict = {}
 
     async def run_processor(cfg, processor_cls):
@@ -21,7 +24,7 @@ def _capture_info_config(args: list[str]) -> tuple[object, dict]:
     ):
         from ghbot.__main__ import cli
 
-        result = CliRunner().invoke(cli, [*args, "info"])
+        result = CliRunner().invoke(cli, [*args, "info"], input=input)
 
     return result, captured
 
@@ -331,12 +334,23 @@ def test_bare_repo_option_without_owners_is_a_usage_error():
     assert "widgets" in result.output
 
 
-def test_repo_files_follow_inline_entries_and_parse_comments_and_commas(tmp_path):
+def test_repo_sources_expand_in_occurrence_order_and_parse_comments_and_commas(
+    tmp_path,
+):
     repositories = tmp_path / "repositories.txt"
     repositories.write_text("\n  # ignored\nfile-one, acme/file-two\nfile-three\n")
 
     result, captured = _capture_info_config(
-        ["--owner", "owner", "--repo", "inline", "--repos", str(repositories)]
+        [
+            "--owner",
+            "owner",
+            "--repo",
+            "inline",
+            "--repo",
+            f"@{repositories}",
+            "--repo",
+            "last",
+        ]
     )
 
     assert result.exit_code == 0
@@ -345,22 +359,25 @@ def test_repo_files_follow_inline_entries_and_parse_comments_and_commas(tmp_path
         ("owner", "file-one"),
         ("acme", "file-two"),
         ("owner", "file-three"),
+        ("owner", "last"),
     )
 
 
-def test_comment_only_repo_file_enables_empty_explicit_selection(tmp_path):
+def test_comment_only_repo_file_is_a_usage_error(tmp_path):
     repositories = tmp_path / "repositories.txt"
     repositories.write_text("\n  # no repositories\n\n")
 
     result, captured = _capture_info_config(
-        ["--owner", "owner", "--repos", str(repositories)]
+        ["--owner", "owner", "--repo", f"@{repositories}"]
     )
 
-    assert result.exit_code == 0
-    assert captured["explicit_repositories"] == ()
+    assert result.exit_code != 0
+    assert not captured
 
 
-@pytest.mark.parametrize("entry", ["owner/", "/repository", "one/two/three"])
+@pytest.mark.parametrize(
+    "entry", ["owner/", "/repository", "one/two/three", "owner/invalid@repo"]
+)
 def test_malformed_repo_option_is_a_usage_error(entry):
     result, _ = _capture_info_config(["--repo", entry])
 
@@ -371,7 +388,7 @@ def test_malformed_repo_option_is_a_usage_error(entry):
 def test_unreadable_repo_file_is_a_usage_error(tmp_path):
     missing = tmp_path / "missing-repositories.txt"
 
-    result, _ = _capture_info_config(["--repos", str(missing)])
+    result, _ = _capture_info_config(["--repo", f"@{missing}"])
 
     assert result.exit_code != 0
     assert str(missing) in result.output
@@ -381,7 +398,7 @@ def test_invalid_utf8_repo_file_is_a_usage_error(tmp_path):
     repositories = tmp_path / "repositories.txt"
     repositories.write_bytes(b"\xff")
 
-    result, _ = _capture_info_config(["--repos", str(repositories)])
+    result, _ = _capture_info_config(["--repo", f"@{repositories}"])
 
     assert result.exit_code != 0
     assert str(repositories) in result.output
@@ -391,22 +408,72 @@ def test_repo_file_strips_utf8_bom_from_first_entry(tmp_path):
     repositories = tmp_path / "repositories.txt"
     repositories.write_bytes(b"\xef\xbb\xbfacme/widgets\n")
 
-    result, captured = _capture_info_config(["--repos", str(repositories)])
+    result, captured = _capture_info_config(["--repo", f"@{repositories}"])
 
     assert result.exit_code == 0
     assert captured["explicit_repositories"] == (("acme", "widgets"),)
 
 
-def test_repos_option_is_single_use(tmp_path):
+def test_repo_option_accepts_multiple_files(tmp_path):
     first = tmp_path / "first.txt"
     first.write_text("acme/one\n")
     second = tmp_path / "second.txt"
     second.write_text("acme/two\n")
 
-    result, _ = _capture_info_config(["--repos", str(first), "--repos", str(second)])
+    result, captured = _capture_info_config(
+        ["--repo", f"@{first}", "--repo", f"@{second}"]
+    )
 
+    assert result.exit_code == 0
+    assert captured["explicit_repositories"] == (("acme", "one"), ("acme", "two"))
+
+
+def test_repo_stdin_is_expanded_in_order_with_deduplication(caplog):
+    with caplog.at_level("WARNING"):
+        result, captured = _capture_info_config(
+            ["--owner", "Acme", "--repo", "first", "--repo", "@-", "--repo", "last"],
+            input=" # ignored\nsecond,acme/FIRST\n",
+        )
+    assert result.exit_code == 0
+    assert captured["explicit_repositories"] == (
+        ("Acme", "first"),
+        ("Acme", "second"),
+        ("Acme", "last"),
+    )
+    assert any("duplicate" in record.message.lower() for record in caplog.records)
+
+    result, captured = _capture_info_config(
+        ["--owner", "Acme", "--repo", "@-", "--repo", "@-"], input="acme/one\n"
+    )
     assert result.exit_code != 0
-    assert "multiple" in result.output.lower()
+    assert "only once" in result.output
+    assert not captured
+
+
+@pytest.mark.parametrize("entry", ["@", "@-"])
+def test_empty_repo_source_is_a_usage_error_before_processing(entry):
+    result, captured = _capture_info_config(["--repo", entry], input="")
+    assert result.exit_code != 0
+    assert not captured
+
+
+def test_invalid_utf8_stdin_is_a_usage_error_before_processing():
+    result, captured = _capture_info_config(["--repo", "@-"], input=b"\xff")
+    assert result.exit_code != 0
+    assert "repository list" in result.output
+    assert not captured
+
+
+def test_unavailable_stdin_is_a_usage_error():
+    from ghbot.__main__ import _repository_source_entries
+
+    stream = MagicMock()
+    stream.buffer.read.side_effect = OSError("unavailable")
+    with (
+        patch("ghbot.__main__.sys.stdin", stream),
+        pytest.raises(click.UsageError, match="repository list"),
+    ):
+        _repository_source_entries("@-")
 
 
 def test_repo_candidates_are_case_insensitively_deduplicated(caplog):

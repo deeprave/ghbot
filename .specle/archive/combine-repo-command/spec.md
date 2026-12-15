@@ -14,6 +14,7 @@ Remove the separate `--repos` option.
   deduplication, validation, and explicit-selection discovery behaviour.
 - Retain the established repository-list text rules: UTF-8 input, comma or line-separated
   entries, blank-line and comment-line skipping.
+- Reject repeated `--repo @-` with a clear usage error; standard input is consumed only once.
 - Reject an invocation that tries to use standard input for both repository selection and the
   `add-multi-reports` report-list syntax.
 - Remove `--repos` from CLI parsing, help, tests, and documentation.

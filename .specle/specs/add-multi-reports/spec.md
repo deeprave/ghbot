@@ -11,6 +11,8 @@ always using the fixed composition of `combo`.
   `ghbot --repo owner/repo activity settings issues release`.
 - Expand an `@path` report-list argument, and `@-` from standard input, into whitespace-separated
   report names.
+- If repository selection supports `--repo @-`, reject using standard input for both repository
+  and report lists before reading either source.
 - Scan each selected repository once and render the selected report sections together in the
   supplied order.
 - Allow every discovered mode with a collection-level report, including `settings`, whether or
