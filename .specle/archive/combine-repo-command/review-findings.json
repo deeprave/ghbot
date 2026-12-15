@@ -2,7 +2,7 @@
   "$schema": "specle://schemas/review-findings/1.0",
   "question": "Does unified repository input preserve selection semantics and reject invalid sources before scanning?",
   "scope": "combine-repo-command",
-  "status": "triaged",
+  "status": "resolved",
   "sources": [
     {
       "id": "independent-repo-review-2026-12-15",
@@ -68,11 +68,12 @@
       "route": "revise",
       "rationale": "Standard input can be consumed only once; reject a repeated --repo @- with a clear error.",
       "dispatch": {
-        "state": "dispatched",
+        "state": "completed",
         "workflow": "revise",
         "execution": "in-place",
         "resulting_change": "combine-repo-command"
-      }
+      },
+      "outcome": "Repeated stdin selection is rejected before reading stdin."
     },
     {
       "id": "pr91-large-list",
@@ -87,7 +88,8 @@
       "state": "decided",
       "decision": "decline",
       "route": null,
-      "rationale": "Self-inflicted resource exhaustion does not justify an arbitrary input limit."
+      "rationale": "Self-inflicted resource exhaustion does not justify an arbitrary input limit.",
+      "outcome": "Declined an arbitrary limit on local repository-list input."
     }
   ],
   "recommendations": [],
@@ -108,6 +110,27 @@
         "accepted": 1,
         "varied": 0,
         "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797337088,
+      "source_ids": [
+        "sourcery-pr91-6349871853"
+      ],
+      "item_ids": [
+        "pr91-stdin-repeat",
+        "pr91-large-list"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 1,
         "dispatched": 1,
         "completed": 1,
         "pending": 0,
