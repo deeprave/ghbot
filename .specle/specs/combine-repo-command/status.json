@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1797215225,
   "activated_at": 1797308038,
   "progress": {
@@ -19,9 +19,9 @@
     "reference": "https://github.com/deeprave/ghbot/pull/91",
     "head_branch": "feature/combine-repo-command",
     "target_branch": "main",
-    "commit": "8cdc2a9"
+    "commit": "f63afd0"
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797335903
+  "updated_at": 1797336499
 }
