@@ -14,6 +14,7 @@
 - List sources support commas and lines, ignore blank entries and comment lines, and reject
   empty, invalid, unreadable or undecodable input before authentication or scanning.
 - Repository entries cannot contain `@`; list entries are not nested source directives.
+- Repeated `--repo @-` is rejected with a clear usage error before consuming standard input.
 - Explicit selections retain existing repository validation, unavailability and exit behaviour;
   omitting selections retains owner-based discovery.
 

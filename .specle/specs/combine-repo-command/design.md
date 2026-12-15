@@ -24,6 +24,7 @@ selection distinction in the config consumed by the runner.
 
 Reject `@` anywhere in a candidate repository entry after source expansion; a list entry is a
 repository name, not another source directive. Validate before owner expansion and authentication.
+Detect repeated `--repo @-` before consuming standard input and report a clear usage error.
 
 Remove `--repos` from Click and describe the replacement syntax in help and the README. This is
 an intentional CLI contract change. Empty sources, a bare `@`, invalid names, unreadable or

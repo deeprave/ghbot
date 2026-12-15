@@ -442,6 +442,13 @@ def test_repo_stdin_is_expanded_in_order_with_deduplication(caplog):
     )
     assert any("duplicate" in record.message.lower() for record in caplog.records)
 
+    result, captured = _capture_info_config(
+        ["--owner", "Acme", "--repo", "@-", "--repo", "@-"], input="acme/one\n"
+    )
+    assert result.exit_code != 0
+    assert "only once" in result.output
+    assert not captured
+
 
 @pytest.mark.parametrize("entry", ["@", "@-"])
 def test_empty_repo_source_is_a_usage_error_before_processing(entry):

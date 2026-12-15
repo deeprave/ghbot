@@ -113,6 +113,10 @@ def _resolve_explicit_repositories(
 ) -> tuple[tuple[str, str], ...] | None:
     if not repositories:
         return None
+    if repositories.count("@-") > 1:
+        raise click.UsageError(
+            "standard input may be selected only once with --repo @-"
+        )
 
     candidates: dict[str, tuple[str, str]] = {}
     for entry in (

@@ -18,6 +18,7 @@
   and unavailable-repository semantics. (File: `src/ghbot/__main__.py`.)
 - [x] 2.3 Reject `@` in direct or expanded repository entries before authentication, including
   entries read from files or standard input. Adapt existing input validation coverage as needed.
+- [x] 2.4 Reject repeated `--repo @-` with a clear usage error before reading standard input.
 
 ## 3. Update the CLI and reference
 

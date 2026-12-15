@@ -2,7 +2,7 @@
   "$schema": "specle://schemas/review-findings/1.0",
   "question": "Does unified repository input preserve selection semantics and reject invalid sources before scanning?",
   "scope": "combine-repo-command",
-  "status": "resolved",
+  "status": "triaged",
   "sources": [
     {
       "id": "independent-repo-review-2026-12-15",
@@ -15,6 +15,19 @@
       "system": "local",
       "kind": "implementation-review",
       "revision": "working-tree-combine-repo-command-after-revision"
+    },
+    {
+      "id": "sourcery-pr91-6349871853",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/91#pullrequestreview-6349871853",
+      "revision": "8cdc2a982b54425928c954c519da89aab7f0c3c1"
+    },
+    {
+      "id": "independent-stdin-review-2026-12-15",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-repeated-stdin-follow-up"
     }
   ],
   "items": [
@@ -39,6 +52,42 @@
         "resulting_change": "combine-repo-command"
       },
       "outcome": "Repository entries containing @ are rejected before authentication."
+    },
+    {
+      "id": "pr91-stdin-repeat",
+      "source_ids": [
+        "sourcery-pr91-6349871853"
+      ],
+      "severity": "P3",
+      "description": "Repeated stdin selection reads EOF and fails.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/91#discussion_r4928509564",
+      "analysis": "The second --repo @- reads the already-consumed stream and fails as empty.",
+      "recommendation": "Decide whether to reuse stdin entries or reject repeated stdin selection explicitly.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Standard input can be consumed only once; reject a repeated --repo @- with a clear error.",
+      "dispatch": {
+        "state": "dispatched",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "combine-repo-command"
+      }
+    },
+    {
+      "id": "pr91-large-list",
+      "source_ids": [
+        "sourcery-pr91-6349871853"
+      ],
+      "severity": "P4",
+      "description": "Very large or unbounded input can exhaust memory.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/91#discussion_r4928509547",
+      "analysis": "Input is fully read and parsed in memory; exhaustion requires exceptionally large or unbounded local input.",
+      "recommendation": "Decline an arbitrary limit unless a practical need emerges.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Self-inflicted resource exhaustion does not justify an arbitrary input limit."
     }
   ],
   "recommendations": [],
