@@ -1,0 +1,69 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "question": "Does unified repository input preserve selection semantics and reject invalid sources before scanning?",
+  "scope": "combine-repo-command",
+  "status": "resolved",
+  "sources": [
+    {
+      "id": "independent-repo-review-2026-12-15",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-combine-repo-command"
+    },
+    {
+      "id": "independent-repo-rereview-2026-12-15",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-combine-repo-command-after-revision"
+    }
+  ],
+  "items": [
+    {
+      "id": "independent-1",
+      "source_ids": [
+        "independent-repo-review-2026-12-15"
+      ],
+      "severity": "P2",
+      "description": "Expanded list entries can contain @ in repository names.",
+      "evidence": "src/ghbot/__main__.py:121; requirements.md boundaries exclude @ from repository name grammar.",
+      "analysis": "A file containing @other.txt can become owner/@other.txt and proceed towards authentication rather than failing as invalid input.",
+      "recommendation": "Reject @ in expanded repository names with a usage error before authentication.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "GitHub repository names do not permit @; invalid expanded names should fail before scanning.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "combine-repo-command"
+      },
+      "outcome": "Repository entries containing @ are rejected before authentication."
+    }
+  ],
+  "recommendations": [],
+  "risks": [],
+  "outcome_change": null,
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797331886,
+      "source_ids": [
+        "independent-repo-review-2026-12-15"
+      ],
+      "item_ids": [
+        "independent-1"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import sys
 from importlib.metadata import version
 from pathlib import Path
 
@@ -76,33 +77,49 @@ def _repository_entries(values: tuple[str, ...]) -> tuple[str, ...]:
     )
 
 
-def _file_repository_entries(path: Path | None) -> tuple[str, ...]:
-    if path is None:
-        return ()
-
+def _repository_list_entries(text: str) -> tuple[str, ...]:
     entries: list[str] = []
-    try:
-        lines = path.read_text(encoding="utf-8-sig").splitlines()
-    except (OSError, UnicodeDecodeError) as e:
-        raise click.UsageError(f"unable to read repository file: {path}") from e
-    for line in lines:
+    for line in text.splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         entries.extend(_repository_entries((line,)))
     return tuple(entries)
 
 
+def _repository_source_entries(source: str) -> tuple[str, ...]:
+    if not source.startswith("@"):
+        entries = _repository_entries((source,))
+    else:
+        location = source[1:]
+        if not location:
+            raise click.UsageError("repository list requires a path after @")
+        try:
+            if location == "-":
+                data = sys.stdin.buffer.read().decode("utf-8-sig")
+            else:
+                data = Path(location).read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError, ValueError, AttributeError) as error:
+            raise click.UsageError(
+                f"unable to read repository list: {location}"
+            ) from error
+        entries = _repository_list_entries(data)
+    if not entries:
+        raise click.UsageError(f"repository source contains no entries: {source}")
+    return entries
+
+
 def _resolve_explicit_repositories(
-    owners: list[str], repositories: tuple[str, ...], repository_file: Path | None
+    owners: list[str], repositories: tuple[str, ...]
 ) -> tuple[tuple[str, str], ...] | None:
-    if not repositories and repository_file is None:
+    if not repositories:
         return None
 
     candidates: dict[str, tuple[str, str]] = {}
     for entry in (
-        *_repository_entries(repositories),
-        *_file_repository_entries(repository_file),
+        entry for source in repositories for entry in _repository_source_entries(source)
     ):
+        if "@" in entry:
+            raise click.UsageError(f"invalid repository: {entry}")
         parts = [part.strip() for part in entry.split("/")]
         if len(parts) == 1:
             if not owners:
@@ -168,14 +185,7 @@ def _resolve_explicit_repositories(
     "--repo",
     "repositories",
     multiple=True,
-    help="Repository entries: owner/repo or bare repo",
-)
-@click.option(
-    "--repos",
-    "repository_files",
-    multiple=True,
-    type=click.Path(dir_okay=False, path_type=Path),
-    help="File containing repository entries",
+    help="Repository names, @FILE, or @- for standard input; repeatable",
 )
 @click.option(
     "--concurrency",
@@ -208,15 +218,11 @@ def cli(
     requests: bool,
     owner: tuple[str, ...],
     repositories: tuple[str, ...],
-    repository_files: tuple[Path, ...],
     concurrency: int | None,
     max_rate_wait: int | None,
     max_rate_limit_hits: int | None,
 ) -> None:
     ctx.ensure_object(dict)
-    if len(repository_files) > 1:
-        raise click.UsageError("--repos may not be used multiple times")
-
     cfg = {**DEFAULTS}
     cfg.update(load_config(config))
     if owner:
@@ -243,7 +249,7 @@ def cli(
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise click.UsageError(f"{name} must be a non-negative integer")
     cfg["explicit_repositories"] = _resolve_explicit_repositories(
-        cfg["owners"], repositories, repository_files[0] if repository_files else None
+        cfg["owners"], repositories
     )
     console_level = "debug" if verbose else "warn" if quiet else "info"
     cfg["verbose"] = verbose
