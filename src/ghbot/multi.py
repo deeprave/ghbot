@@ -22,6 +22,11 @@ def _option_map():
             if isinstance(param, click.Option):
                 for name in (*param.opts, *param.secondary_opts):
                     options.setdefault(name, param)
+    command = click.Command("reports")
+    help_option = command.get_help_option(click.Context(command))
+    if help_option is not None:
+        for name in help_option.opts:
+            options.setdefault(name, help_option)
     return options
 
 
@@ -93,7 +98,7 @@ def parse_options(modes, arguments, cfg):
     """Parse options with each applicable mode's own Click definitions."""
     option_map = _option_map()
     mode_args = {mode.name: [] for mode in modes}
-    common = {"--plain", "--table", "--json", "--output"}
+    common = {"--plain", "--table", "--json", "--output", "--help"}
     output_args = []
     index = 0
     while index < len(arguments):
@@ -124,7 +129,18 @@ def parse_options(modes, arguments, cfg):
                 mode_args[mode.name].extend(chunk)
         index += 1
 
-    @click.command()
+    class MultiReportCommand(click.Command):
+        def format_help(self, ctx, formatter):
+            super().format_help(ctx, formatter)
+            for mode in modes:
+                formatter.write_paragraph()
+                formatter.write(
+                    mode.command.get_help(
+                        click.Context(mode.command, info_name=mode.name)
+                    )
+                )
+
+    @click.command(cls=MultiReportCommand)
     @click.option("--plain", is_flag=True)
     @click.option("--table", is_flag=True)
     @click.option("--json", "json_format", is_flag=True)

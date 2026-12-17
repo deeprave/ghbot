@@ -24,6 +24,7 @@ Support common format and output-file options and route processor-specific optio
 mode that recognises them. Ignore an option for modes that do not use it; validate values for modes
 that do. Report options that no selected mode recognises. Preserve standalone parsing and defaults.
 General forwarding for fixed `combo` remains separate.
+Multi-report `--help` displays the selected reports' options without starting a scan.
 
 `settings` cannot render table format. For a multi-report `--table` request, render sections that
 support tables as tables and `settings` as plain text; do not reject the invocation. JSON retains

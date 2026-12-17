@@ -21,6 +21,25 @@
       "system": "local",
       "kind": "implementation-review",
       "revision": "working-tree-diagnostic-follow-up"
+    },
+    {
+      "id": "sourcery-pr93-6386368721",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/93#pullrequestreview-6386368721",
+      "revision": "c138af2f108361d6f38a54ee5c0c1eaec4ed59b0"
+    },
+    {
+      "id": "independent-pr93-followup-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-pr93-followup"
+    },
+    {
+      "id": "independent-multi-click-help-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-click-help-followup"
     }
   ],
   "items": [
@@ -45,6 +64,109 @@
         "resulting_change": "add-multi-reports"
       },
       "outcome": "Restored the existing rate-limit and unavailable-repository error messages."
+    },
+    {
+      "id": "pr93-json",
+      "source_ids": [
+        "sourcery-pr93-6386368721"
+      ],
+      "severity": "P2",
+      "description": "JSON sections gain outcome fields.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/93#discussion_r4958283307",
+      "analysis": "Standalone JSON reports are themselves rendered via ReportOutcome and carry these fields; the proposed removal loses section completion state.",
+      "recommendation": "Decline; preserve standalone document shapes and completion metadata.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Standalone report documents already include the outcome fields; preserve completion metadata."
+    },
+    {
+      "id": "pr93-invalid-test",
+      "source_ids": [
+        "sourcery-pr93-6386368721"
+      ],
+      "severity": "P3",
+      "description": "Non-reportable mode test does not prove rejection before scanning.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/93#discussion_r4958283336",
+      "analysis": "Existing assertion checks only nonzero exit, so a later failure could satisfy it.",
+      "recommendation": "Adapt the existing test to assert the diagnostic and that the runner is not invoked.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Make the existing test demonstrate rejection before scanning.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-multi-reports"
+      },
+      "outcome": "Strengthened the existing non-reportable selection test."
+    },
+    {
+      "id": "pr93-stdin-test",
+      "source_ids": [
+        "sourcery-pr93-6386368721"
+      ],
+      "severity": "P3",
+      "description": "Stdin conflict test does not directly verify no reads.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/93#discussion_r4958283346",
+      "analysis": "The existing conflict check happens before source expansion, but the test asserts only the error.",
+      "recommendation": "Adapt the existing test to verify stdin is not consumed.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Demonstrate the agreed pre-read stdin conflict behaviour in the existing test.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-multi-reports"
+      },
+      "outcome": "Verified neither selector reads stdin before rejecting a conflict."
+    },
+    {
+      "id": "pr93-help",
+      "source_ids": [
+        "sourcery-pr93-6386368721"
+      ],
+      "severity": "P4",
+      "description": "Multi-report help is rejected.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/93#discussion_r4958283322",
+      "analysis": "Appending --help is treated as an unknown option for multi-report selection.",
+      "recommendation": "Provide useful multi-report help.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Multi-report invocation should provide useful help.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-multi-reports"
+      },
+      "outcome": "Added selected-report help through Click."
+    },
+    {
+      "id": "pr93-help-value",
+      "source_ids": [
+        "independent-pr93-followup-review"
+      ],
+      "severity": "P3",
+      "description": "Help detection mistakes an option value for a help flag.",
+      "evidence": "src/ghbot/multi.py:175",
+      "analysis": "A literal --help supplied as an option value triggers help instead of being parsed as the value.",
+      "recommendation": "Detect help at option boundaries while preserving option values.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use Click help parsing and preserve option values.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-multi-reports"
+      },
+      "outcome": "Click distinguishes help options from option values."
     }
   ],
   "recommendations": [],
@@ -67,6 +189,31 @@
         "no_action": 0,
         "dispatched": 1,
         "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up completed",
+      "resolved_at": 1797495174,
+      "source_ids": [
+        "sourcery-pr93-6386368721",
+        "independent-pr93-followup-review"
+      ],
+      "item_ids": [
+        "pr93-json",
+        "pr93-invalid-test",
+        "pr93-stdin-test",
+        "pr93-help",
+        "pr93-help-value"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 4,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 4,
+        "completed": 4,
         "pending": 0,
         "failed": 0
       }

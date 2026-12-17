@@ -12,3 +12,5 @@
 - [x] 5. Verify each acceptance criterion and run the project quality gates.
 - [x] 6. Restore the existing combined-report diagnostics for rate-limit and unavailable-repository
   exit codes in the multi-report command.
+- [x] 7. Add multi-report help and strengthen existing selection and stdin-conflict checks to
+  demonstrate pre-scan and pre-read validation.
