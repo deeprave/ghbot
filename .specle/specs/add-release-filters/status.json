@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1797337646,
   "activated_at": 1797337681,
   "progress": {
@@ -19,9 +19,9 @@
     "reference": "https://github.com/deeprave/ghbot/pull/92",
     "head_branch": "feature/add-release-filters",
     "target_branch": "main",
-    "commit": "e5c968c"
+    "commit": "bd76fa4"
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797485175
+  "updated_at": 1797485218
 }
