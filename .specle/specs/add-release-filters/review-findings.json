@@ -9,10 +9,85 @@
       "system": "local",
       "kind": "implementation-review",
       "revision": "working-tree-add-release-filters"
+    },
+    {
+      "id": "sourcery-pr92-6385430527",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/92#pullrequestreview-6385430527",
+      "revision": "e5c968c2455d86ae0f77f9e68ce5f0e855480388"
     }
   ],
-  "items": [],
+  "items": [
+    {
+      "id": "pr92-capability",
+      "source_ids": [
+        "sourcery-pr92-6385430527"
+      ],
+      "severity": "P3",
+      "description": "Current release capability still describes prereleases as included by default.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/92#discussion_r4957517863",
+      "analysis": "The changed capability is proposed in capabilities.md; complete applies proposals to current capability records during archival.",
+      "recommendation": "Decline the immediate edit; the normal completion workflow updates the capability.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User requested updating the current release capability now.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-release-filters"
+      },
+      "outcome": "Updated the current release capability as explicitly requested."
+    },
+    {
+      "id": "pr92-docstring",
+      "source_ids": [
+        "sourcery-pr92-6385430527"
+      ],
+      "severity": "P5",
+      "description": "ReleaseRepoProcessor docstring claims to collect every release.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/92#discussion_r4957517869",
+      "analysis": "The processor now excludes prereleases by default and may limit results.",
+      "recommendation": "Update the docstring to describe filtered, optionally limited releases.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "The processor description should reflect filtering and limits.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-release-filters"
+      },
+      "outcome": "Corrected the release processor docstring."
+    }
+  ],
   "recommendations": [],
   "risks": [],
-  "outcome_change": null
+  "outcome_change": null,
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797485175,
+      "source_ids": [
+        "sourcery-pr92-6385430527"
+      ],
+      "item_ids": [
+        "pr92-capability",
+        "pr92-docstring"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
 }

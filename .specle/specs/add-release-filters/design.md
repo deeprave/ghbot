@@ -30,9 +30,9 @@ is needed: filtering changes the selected rows, not their shape.
 
 ## Capability impact
 
-Update the release inventory capability: replace the requirement and scenario that all releases
-include prereleases with default exclusion and opt-in inclusion, and add per-repository limit and
-`--last` behaviour. Preserve all other requirements and scenarios.
+The release inventory capability records default prerelease exclusion and opt-in inclusion,
+per-repository limits and `--last`, preserving its other requirements and scenarios. The capability
+was updated in this change at the user's request.
 
 ## Verification
 

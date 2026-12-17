@@ -43,7 +43,7 @@ log = get_logger(__name__)
 
 
 class ReleaseRepoProcessor:
-    """Collect every GitHub release for one repository."""
+    """Collect filtered, optionally limited GitHub releases for one repository."""
 
     def __init__(
         self,

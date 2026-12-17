@@ -1,12 +1,16 @@
 # Release inventory report
 
-ghbot provides a `release` report, available standalone and through `combo`, listing every GitHub
-release returned for each selected repository.
+ghbot provides a `release` report, available standalone and through `combo`, listing selected
+GitHub releases for each repository.
 
 ## Requirements
 
 - Retrieve releases through paginated GitHub REST collection retrieval, retaining drafts and
-  prereleases.
+  excluding prereleases by default; `--prerelease` includes them.
+- Apply `--limit N` per repository after filtering; `--last` selects the first matching release in
+  GitHub's returned order. Without a limit, include all matching releases.
+- Keep verbose messages associated with their selected release. Standalone and combo reports expose
+  the same release options.
 - Expose each release's tag, nullable title, creation time, nullable publication time, draft and
   prerelease state, and nullable author login.
 - Include a non-empty release message in verbose plain output; omit it from JSON and table output.
@@ -18,8 +22,11 @@ release returned for each selected repository.
 
 ## Scenarios
 
-- Given stable, draft, and prerelease releases, the report includes all three and keeps tags and
-  titles distinct.
+- Given stable, draft, and prerelease releases, the default report excludes prereleases;
+  `--prerelease` includes them and retains distinct tags and titles.
+- Given prereleases before stable releases across pages, a stable-only limit counts matching stable
+  releases rather than skipped prereleases.
+- Given `--last`, each repository reports at most its first matching release in GitHub's order.
 - Given a successful fetch with no releases, the release list is empty rather than unavailable.
 - Given a recoverable retrieval failure, the release collection is unavailable and other
   renderable report data remains available as a partial result.
