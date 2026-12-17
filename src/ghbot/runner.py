@@ -213,7 +213,14 @@ async def run_combo(
         mode.name: mode.new_collection(options_by_mode.get(mode.name, {}))
         for mode in modes
     }
-    sections = tuple(ReportSection(mode.name, collections[mode.name]) for mode in modes)
+    sections = tuple(
+        ReportSection(
+            mode.name,
+            collections[mode.name],
+            options_by_mode.get(mode.name, {}).get("format") == "plain",
+        )
+        for mode in modes
+    )
     requested: list[str] = []
     explicit_unavailable = False
     completed_by_mode: dict[str, set[str]] = {mode.name: set() for mode in modes}
@@ -290,6 +297,7 @@ async def run_combo(
                     abort_reason if not_processed else None,
                     not_processed,
                 ),
+                section.table_fallback,
             )
         )
     return _report_outcome(

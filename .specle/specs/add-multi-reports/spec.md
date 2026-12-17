@@ -19,6 +19,8 @@ always using the fixed composition of `combo`.
   not it participates in the fixed `combo` composition.
 - Preserve the established plain, table, JSON, output-file, incomplete-result, and explicit
   repository-unavailability conventions wherever the selected reports support them.
+- Route options to every selected processor that uses them; inapplicable options do not fail other
+  processors.
 
 ## Boundaries
 
@@ -27,9 +29,8 @@ always using the fixed composition of `combo`.
   combined report.
 - List files provide report names only; they are not configuration files and do not introduce
   comments, report options, or shell-style quoting.
-- This change does not make processor-specific options automatically available to the new
-  multi-report invocation. That routing concern remains independent from the queued
-  `add-combo-arg-forwarding` change.
+- General forwarding for the existing `combo` command remains independently planned by
+  `add-combo-arg-forwarding`.
 - The combined JSON document remains dynamic composition of standalone report documents; it does
   not create a synthetic combined JSON schema.
 

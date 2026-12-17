@@ -1,0 +1,75 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "question": "Does multi-report selection preserve ordering, option routing and existing command behaviour?",
+  "scope": "add-multi-reports",
+  "status": "resolved",
+  "sources": [
+    {
+      "id": "independent-multi-reports-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-add-multi-reports"
+    },
+    {
+      "id": "review-agent-multi-exit-diagnostics",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-add-multi-reports"
+    },
+    {
+      "id": "independent-multi-diagnostic-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-diagnostic-follow-up"
+    }
+  ],
+  "items": [
+    {
+      "id": "multi-exit-diagnostics",
+      "source_ids": [
+        "review-agent-multi-exit-diagnostics"
+      ],
+      "severity": "P2",
+      "description": "Multi-report exits without the established incomplete or unavailable report error message.",
+      "evidence": "src/ghbot/multi.py:181; src/ghbot/combo.py:109",
+      "analysis": "Codes 4 and 8 are returned without the clear error log used by standalone reports and combo.",
+      "recommendation": "Log the established reason before exiting with code 4 or 8.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Maintain the established error diagnostics for incomplete and unavailable repository reports.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "add-multi-reports"
+      },
+      "outcome": "Restored the existing rate-limit and unavailable-repository error messages."
+    }
+  ],
+  "recommendations": [],
+  "risks": [],
+  "outcome_change": null,
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797489168,
+      "source_ids": [
+        "review-agent-multi-exit-diagnostics"
+      ],
+      "item_ids": [
+        "multi-exit-diagnostics"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

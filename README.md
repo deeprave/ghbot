@@ -250,6 +250,18 @@ it has no collection report or `combine_key`. Plain and table output contain lab
 each mode. JSON nests each standalone report schema under its mode name, for example
 `{"security": {...}, "issues": {...}, "drift": {...}, "activity": {...}, "release": {...}}`.
 
+To select reports explicitly, list them after the global options, or supply names in a
+whitespace-separated file with `@FILE` (`@-` reads standard input):
+
+```bash
+uvx ghbot --owner acme activity settings release --table --depth 50 --last
+uvx ghbot --owner acme @reports.txt --json
+```
+
+Options apply to selected reports that use them. With `--table`, a report without a table format,
+such as settings, is shown as plain text. Standard input can supply either a repository list or a
+report list in one invocation.
+
 ```bash
 uvx ghbot --owner acme combo [--plain | --table | --json] [--labels] [--since TIMESTAMP] [--stale-days DAYS] [--depth N] [--prerelease] [--limit N | --last] [--output FILE]
 ```
