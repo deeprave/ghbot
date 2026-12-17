@@ -78,11 +78,20 @@ so that a successful command always yields the requested report sections.
 3. The fixed `combo` command SHALL continue to select only its keyed modes in its established
    canonical order.
 
+### Requirement 5: Route options to selected reports
+
+1. Multi-report invocations SHALL accept options used by selected report processors.
+2. An option SHALL apply to every selected processor that uses it; processors for which it is
+   inapplicable SHALL ignore it without failing the invocation.
+3. A common output format not supported by one report SHALL NOT prevent other reports from using
+   it. That section SHALL use a supported human-readable format when needed.
+4. An option used by none of the selected reports SHALL produce a clear diagnostic.
+
 ## Assumptions and boundaries
 
 - Report-list content is a deliberately small whitespace-separated name format: no comments,
-  quoting, or option forwarding are implied.
-- Processor-specific option forwarding is outside this change and remains independently planned
-  by `add-combo-arg-forwarding`.
+  quoting, or options are embedded in list files.
+- General option forwarding for existing `combo` remains independently planned by
+  `add-combo-arg-forwarding`.
 - No combined schema is published: consumers validate each dynamically keyed section against its
   current standalone schema.

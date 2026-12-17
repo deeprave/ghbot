@@ -8,11 +8,20 @@ from ghbot.combo import combo
 from ghbot.config import DEFAULTS, load_config
 from ghbot.log import configure, get_logger
 from ghbot.modes import discover_modes
+from ghbot.multi import resolve_selection, run_reports, split_arguments
 from ghbot.schema import schema
 
 log = get_logger(__name__)
 
 _SCHEMA_SENTINEL = "__schema__"
+_MULTI_SENTINEL = "__multi_reports__"
+
+
+@click.command()
+@click.pass_context
+def _multi_reports(ctx: click.Context) -> None:
+    modes, options = ctx.find_root().meta["multi_reports"]
+    run_reports(ctx, modes, options)
 
 
 class SchemaDispatchGroup(click.Group):
@@ -32,11 +41,33 @@ class SchemaDispatchGroup(click.Group):
         if args and args[0] == "--schema":
             ctx.meta["schema_args"] = args[1:]
             return super().parse_args(ctx, [_SCHEMA_SENTINEL])
-        return super().parse_args(ctx, args)
+        remaining = super().parse_args(ctx, args)
+        command_args = [*ctx._protected_args, *ctx.args]
+        if command_args and (
+            command_args[0].startswith("@")
+            or self.get_command(ctx, command_args[0]) is not None
+            and command_args[0] != "combo"
+        ):
+            selectors, options = split_arguments(command_args)
+            if len(selectors) > 1 or (selectors and selectors[0].startswith("@")):
+                if selectors.count("@-") > 1:
+                    raise click.UsageError(
+                        "report standard input may be selected only once"
+                    )
+                if "@-" in selectors and "@-" in ctx.params.get("repositories", ()):
+                    raise click.UsageError(
+                        "standard input can supply repositories or reports, not both"
+                    )
+                ctx.meta["multi_reports"] = (resolve_selection(selectors), options)
+                ctx._protected_args = [_MULTI_SENTINEL]
+                ctx.args = []
+        return remaining
 
     def get_command(self, ctx: click.Context, cmd_name: str) -> click.Command | None:
         if cmd_name == _SCHEMA_SENTINEL and "schema_args" in ctx.meta:
             return schema
+        if cmd_name == _MULTI_SENTINEL and "multi_reports" in ctx.meta:
+            return _multi_reports
         return super().get_command(ctx, cmd_name)
 
     def invoke(self, ctx: click.Context) -> object:

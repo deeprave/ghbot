@@ -161,6 +161,7 @@ class ReportOutcome:
 class ReportSection:
     name: str
     collection: CollectionReport
+    table_fallback: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,7 +180,7 @@ class CombinedCollectionReport:
         if isinstance(style, JSONReportStyle):
             return style.render_document(self.document())
         rendered = [
-            f"{section.name.capitalize()}\n{(section.collection.collection if isinstance(section.collection, ReportOutcome) else section.collection).render(format).rstrip()}"
+            f"{section.name.capitalize()}\n{(section.collection.collection if isinstance(section.collection, ReportOutcome) else section.collection).render('plain' if format == 'table' and section.table_fallback else format).rstrip()}"
             for section in self.sections
         ]
         return "\n\n".join(rendered) + "\n"
