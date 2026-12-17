@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1797215056,
   "activated_at": 1797485803,
   "progress": {
@@ -15,8 +15,13 @@
     "status": "resolved",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/ghbot/pull/93",
+    "head_branch": "feature/add-multi-reports",
+    "target_branch": "main",
+    "commit": "c138af2"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797489168
+  "updated_at": 1797489611
 }
