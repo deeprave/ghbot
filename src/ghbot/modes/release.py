@@ -43,7 +43,7 @@ log = get_logger(__name__)
 
 
 class ReleaseRepoProcessor:
-    """Collect every GitHub release for one repository."""
+    """Collect filtered, optionally limited GitHub releases for one repository."""
 
     def __init__(
         self,
@@ -62,6 +62,8 @@ class ReleaseRepoProcessor:
         self._gh = gh
         self._monitor = monitor
         self._owner_type = owner_type
+        self._include_prerelease = bool(options and options.get("prerelease"))
+        self._limit = options.get("limit") if options else None
         self._include_messages = bool(
             options
             and options.get("verbose")
@@ -103,14 +105,19 @@ class ReleaseRepoProcessor:
         )
         try:
             async with github_api_call(self._gh):
-                raw_releases = [
-                    release
-                    async for release in self._gh.getiter(
-                        "/repos/{owner}/{repo}/releases",
-                        url_vars={"owner": self._owner, "repo": self._repo},
-                    )
-                ]
-                releases = [_project_release(item) for item in raw_releases]
+                raw_releases = []
+                releases = []
+                async for item in self._gh.getiter(
+                    "/repos/{owner}/{repo}/releases",
+                    url_vars={"owner": self._owner, "repo": self._repo},
+                ):
+                    release = _project_release(item)
+                    if release["prerelease"] and not self._include_prerelease:
+                        continue
+                    raw_releases.append(item)
+                    releases.append(release)
+                    if self._limit is not None and len(releases) >= self._limit:
+                        break
         except (GitHubPrimaryRateLimitError, GitHubSecondaryRateLimitError):
             raise
         except GitHubApiError as error:
@@ -359,6 +366,14 @@ MODE = ReleaseMode()
 
 
 @click.command()
+@click.option("--prerelease", is_flag=True, help="Include prereleases")
+@click.option(
+    "--limit",
+    type=click.IntRange(min=1),
+    default=None,
+    help="Maximum releases per repository",
+)
+@click.option("--last", is_flag=True, help="Show only the first matching release")
 @click.option("--plain", "format_plain", is_flag=True, default=False)
 @click.option("--table", "format_table", is_flag=True, default=False)
 @click.option("--json", "format_json", is_flag=True, default=False)
@@ -371,12 +386,17 @@ MODE = ReleaseMode()
 @click.pass_context
 def release(
     ctx: click.Context,
+    prerelease: bool,
+    limit: int | None,
+    last: bool,
     format_plain: bool,
     format_table: bool,
     format_json: bool,
     output: Path | None,
 ) -> None:
     """Scan for GitHub releases."""
+    if last and limit is not None:
+        raise click.UsageError("--last and --limit cannot be combined")
     selected_format = output_format(
         plain=format_plain, table=format_table, json_format=format_json
     )
@@ -388,6 +408,8 @@ def release(
                 {
                     "format": selected_format,
                     "verbose": ctx.obj["cfg"].get("verbose", False),
+                    "prerelease": prerelease,
+                    "limit": 1 if last else limit,
                 },
             )
         )

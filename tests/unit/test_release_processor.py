@@ -65,7 +65,11 @@ async def test_collects_every_release_with_nullable_metadata_and_states():
     )
 
     result = await ReleaseRepoProcessor(
-        "owner", "repo", gh, Monitor(), {"verbose": True, "format": "plain"}
+        "owner",
+        "repo",
+        gh,
+        Monitor(),
+        {"verbose": True, "format": "plain", "prerelease": True},
     ).run()
 
     assert result.status == "success"
@@ -97,6 +101,33 @@ async def test_collects_every_release_with_nullable_metadata_and_states():
         )
     ]
     assert result.results["_release_messages"] == [None, "Release notes"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "options,expected",
+    [
+        ({}, ["v1", "v0"]),
+        ({"prerelease": True, "limit": 2}, ["v2-rc", "v1"]),
+        ({"limit": 1}, ["v1"]),
+    ],
+)
+async def test_release_selection_filters_before_limiting(options, expected):
+    releases = [
+        {
+            "tag_name": tag,
+            "created_at": "2026-01-01T00:00:00Z",
+            "draft": False,
+            "prerelease": pre,
+            "body": tag,
+        }
+        for tag, pre in [("v2-rc", True), ("v1", False), ("v0", False)]
+    ]
+    result = await ReleaseRepoProcessor(
+        "owner", "repo", GitHub(releases), Monitor(), {**options, "verbose": True}
+    ).run()
+    assert [item["tag_name"] for item in result.results["releases"]] == expected
+    assert result.results["_release_messages"] == expected
 
 
 @pytest.mark.anyio
