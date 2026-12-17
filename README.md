@@ -214,15 +214,17 @@ Settings is intentionally standalone: it has no table format and is not included
 
 ### `release` — GitHub release inventory
 
-Lists every GitHub release, including drafts and prereleases, with its tag, optional title,
+Lists GitHub releases, including drafts but excluding prereleases by default, with its tag, optional title,
 timestamps, lifecycle state, and author. With global `--verbose`, plain output also includes
 release messages when present. Tag-only refs, release assets, and download metrics are excluded.
 
 ```bash
-uvx ghbot --owner acme release [--plain | --table | --json] [--output FILE]
+uvx ghbot --owner acme release [--plain | --table | --json] [--prerelease] [--limit N | --last] [--output FILE]
 ```
 
-`release` is included in `combo`.
+`--prerelease` includes prereleases, `--limit N` selects up to N matching releases per repository,
+and `--last` selects the first matching release in GitHub's returned order. These options also
+apply to the release section of `combo`.
 
 ### `activity` — repository maintenance activity
 
@@ -249,7 +251,7 @@ each mode. JSON nests each standalone report schema under its mode name, for exa
 `{"security": {...}, "issues": {...}, "drift": {...}, "activity": {...}, "release": {...}}`.
 
 ```bash
-uvx ghbot --owner acme combo [--plain | --table | --json] [--labels] [--since TIMESTAMP] [--stale-days DAYS] [--depth N] [--output FILE]
+uvx ghbot --owner acme combo [--plain | --table | --json] [--labels] [--since TIMESTAMP] [--stale-days DAYS] [--depth N] [--prerelease] [--limit N | --last] [--output FILE]
 ```
 
 `--since`, `--stale-days`, and `--depth` apply only to the activity section; omitted values use

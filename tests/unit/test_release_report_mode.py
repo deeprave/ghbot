@@ -34,9 +34,9 @@ def test_release_command_routes_every_output_format_and_output_file(tmp_path):
 
     assert plain.exit_code == table.exit_code == json_result.exit_code == 0
     assert [call.args[2] for call in run_mode.await_args_list] == [
-        {"format": "plain", "verbose": False},
-        {"format": "table", "verbose": False},
-        {"format": "json", "verbose": False},
+        {"format": "plain", "verbose": False, "prerelease": False, "limit": None},
+        {"format": "table", "verbose": False, "prerelease": False, "limit": None},
+        {"format": "json", "verbose": False, "prerelease": False, "limit": None},
     ]
     assert write_report.call_args_list[-1].args == ("report\n", destination)
 
@@ -52,6 +52,32 @@ def test_release_command_passes_verbose_to_collection():
         result = CliRunner().invoke(release, [], obj={"cfg": {"verbose": True}})
     assert result.exit_code == 0
     assert MODE.new_collection(run_mode.await_args.args[2]).verbose is True
+
+
+def test_release_options_and_validation():
+    collection = MagicMock(render=MagicMock(return_value="report\n"))
+    with (
+        patch(
+            "ghbot.modes.release.run_mode", new=AsyncMock(return_value=collection)
+        ) as run_mode,
+        patch("ghbot.modes.release.write_report"),
+    ):
+        result = CliRunner().invoke(
+            release, ["--prerelease", "--limit", "2"], obj={"cfg": {}}
+        )
+        assert result.exit_code == 0
+        assert run_mode.await_args.args[2]["prerelease"] is True
+        assert run_mode.await_args.args[2]["limit"] == 2
+        assert (
+            CliRunner().invoke(release, ["--limit", "0"], obj={"cfg": {}}).exit_code
+            != 0
+        )
+        assert (
+            CliRunner()
+            .invoke(release, ["--last", "--limit", "2"], obj={"cfg": {}})
+            .exit_code
+            != 0
+        )
 
 
 def test_release_schema_is_current_and_validates_collection_output():

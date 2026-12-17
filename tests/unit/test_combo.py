@@ -76,11 +76,13 @@ def test_combo_forwards_verbose_to_release():
         patch("ghbot.combo.run_combo", new=AsyncMock(return_value=report)) as run_combo,
         patch("ghbot.combo.write_report"),
     ):
-        result = CliRunner().invoke(combo, [], obj={"cfg": {"verbose": True}})
+        result = CliRunner().invoke(
+            combo, ["--prerelease", "--last"], obj={"cfg": {"verbose": True}}
+        )
     assert result.exit_code == 0
     assert run_combo.await_args.args[2] == {
         "security": {"format": "plain"},
-        "release": {"format": "plain", "verbose": True},
+        "release": {"format": "plain", "verbose": True, "prerelease": True, "limit": 1},
     }
 
 

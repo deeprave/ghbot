@@ -17,6 +17,16 @@ log = get_logger(__name__)
 
 
 @click.command()
+@click.option(
+    "--prerelease", is_flag=True, help="Include prereleases in the release report"
+)
+@click.option(
+    "--limit",
+    type=click.IntRange(min=1),
+    default=None,
+    help="Maximum releases per repository",
+)
+@click.option("--last", is_flag=True, help="Show only the first matching release")
 @click.option("--plain", "format_plain", is_flag=True, default=False)
 @click.option("--table", "format_table", is_flag=True, default=False)
 @click.option("--json", "format_json", is_flag=True, default=False)
@@ -45,6 +55,9 @@ log = get_logger(__name__)
 @click.pass_context
 def combo(
     ctx: click.Context,
+    prerelease: bool,
+    limit: int | None,
+    last: bool,
     format_plain: bool,
     format_table: bool,
     format_json: bool,
@@ -55,6 +68,8 @@ def combo(
     output: Path | None,
 ) -> None:
     """Scan for every reportable mode."""
+    if last and limit is not None:
+        raise click.UsageError("--last and --limit cannot be combined")
     selected_format = output_format(
         plain=format_plain, table=format_table, json_format=format_json
     )
@@ -74,7 +89,11 @@ def combo(
             **({"labels": show_labels} if mode.name == "issues" else {}),
             **(activity_options if mode.name == "activity" else {}),
             **(
-                {"verbose": ctx.obj["cfg"].get("verbose", False)}
+                {
+                    "verbose": ctx.obj["cfg"].get("verbose", False),
+                    "prerelease": prerelease,
+                    "limit": 1 if last else limit,
+                }
                 if mode.name == "release"
                 else {}
             ),

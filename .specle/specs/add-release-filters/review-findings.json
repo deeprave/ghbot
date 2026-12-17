@@ -1,0 +1,18 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "question": "Do release filters and limits behave consistently across release and combo reports?",
+  "scope": "add-release-filters",
+  "status": "resolved",
+  "sources": [
+    {
+      "id": "independent-release-filters-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-add-release-filters"
+    }
+  ],
+  "items": [],
+  "recommendations": [],
+  "risks": [],
+  "outcome_change": null
+}
