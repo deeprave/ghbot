@@ -35,7 +35,7 @@ log = get_logger(__name__)
     type=str,
     default=None,
     callback=_validate_since,
-    help="Activity window start as ISO-8601",
+    help="Activity window start: ISO date/time, N days/weeks/months/years, or this/last period",
 )
 @click.option("--stale-days", type=click.IntRange(min=1), default=None)
 @click.option("--depth", type=click.IntRange(min=0), default=None)

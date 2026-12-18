@@ -236,6 +236,11 @@ Dependabot PR timestamps. Workflow failures distinguish default, non-default, an
 metadata; non-default branches include PR branches without claiming every run belongs to a PR, and
 missing branch metadata is not misclassified as non-default.
 
+`--since` accepts ISO dates and date-times, rolling periods such as `7 days` or `2 months`,
+calendar periods such as `last week` or `this year`, and `week to date`, `month to date` or
+`year to date`. Dates and date-times without an offset use the system timezone. Calendar weeks
+start on Monday; month and year subtraction clamps to the end of shorter months.
+
 ```console
 uvx ghbot --owner acme activity [--plain | --table | --json] [--since TIMESTAMP] [--stale-days DAYS] [--depth N] [--output FILE]
 ```

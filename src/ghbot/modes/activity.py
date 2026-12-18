@@ -41,6 +41,7 @@ from ghbot.report_style import (
     write_report,
 )
 from ghbot.runner import run_mode
+from ghbot.since import parse_since
 
 log = get_logger(__name__)
 
@@ -165,14 +166,13 @@ class ActivityOptions:
 def _validate_since(
     _ctx: click.Context, _param: click.Parameter, value: str | None
 ) -> str | None:
-    """Validate a CLI ISO instant while retaining its user-facing spelling."""
+    """Resolve a user-supplied cutoff once before scanning."""
     if value is None:
         return None
     try:
-        _parse_since(value)
+        return parse_since(value).isoformat().replace("+00:00", "Z")
     except ValueError as error:
         raise click.BadParameter(str(error)) from error
-    return value
 
 
 class ActivityRepoProcessor:
@@ -1416,7 +1416,7 @@ MODE = ActivityMode()
     type=str,
     default=None,
     callback=_validate_since,
-    help="Start of the activity window as an ISO-8601 timestamp",
+    help="Activity window start: ISO date/time, N days/weeks/months/years, or this/last period",
 )
 @click.option(
     "--stale-days",

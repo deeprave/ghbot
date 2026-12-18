@@ -1,0 +1,146 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "question": "Does since parsing preserve ISO compatibility and apply local calendar semantics correctly?",
+  "scope": "improve-since-parsing",
+  "status": "resolved",
+  "sources": [
+    {
+      "id": "independent-since-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-improve-since-parsing"
+    },
+    {
+      "id": "independent-since-compat-rereview",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-iso-compatibility"
+    },
+    {
+      "id": "focused-since-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-iso-followup"
+    },
+    {
+      "id": "independent-since-timezone-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-timezone-injection"
+    }
+  ],
+  "items": [
+    {
+      "id": "since-basic-iso",
+      "source_ids": [
+        "independent-since-review"
+      ],
+      "severity": "P3",
+      "description": "Basic ISO-8601 timestamp forms previously accepted are rejected.",
+      "evidence": "src/ghbot/since.py:9",
+      "analysis": "The new regex rejects compact offset-aware ISO dates and times supported by the prior datetime.fromisoformat parser.",
+      "recommendation": "Support unambiguous compact ISO-8601 timestamps while continuing to reject ambiguous numeric dates.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Preserve support for unambiguous compact ISO date-times.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-since-parsing"
+      },
+      "outcome": "Accepted unambiguous compact and mixed ISO timestamp forms."
+    },
+    {
+      "id": "since-basic-date",
+      "source_ids": [
+        "focused-since-review"
+      ],
+      "severity": "P3",
+      "description": "Compact ISO dates are rejected.",
+      "evidence": "src/ghbot/since.py:9",
+      "analysis": "The unambiguous basic ISO date 20261218 is rejected despite the ISO date requirement.",
+      "recommendation": "Accept basic ISO calendar dates as local midnight.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Accept unambiguous basic ISO calendar dates as local midnight.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-since-parsing"
+      },
+      "outcome": "Accepted basic ISO dates."
+    },
+    {
+      "id": "since-windows-tests",
+      "source_ids": [
+        "focused-since-review"
+      ],
+      "severity": "P3",
+      "description": "Timezone tests depend on time.tzset, which is unavailable on Windows.",
+      "evidence": "tests/unit/test_since.py:18",
+      "analysis": "The timezone test helper calls a Unix-only API unconditionally while the project declares OS independence.",
+      "recommendation": "Use portable timezone tests or skip system-timezone tests where tzset is unavailable.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Inject timezone behaviour and use tzdata as a test dependency for portable DST coverage.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-since-parsing"
+      },
+      "outcome": "Injected a timezone and added development-only tzdata for portable DST tests."
+    }
+  ],
+  "recommendations": [],
+  "risks": [],
+  "outcome_change": null,
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797564539,
+      "source_ids": [
+        "independent-since-review"
+      ],
+      "item_ids": [
+        "since-basic-iso"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797565189,
+      "source_ids": [
+        "focused-since-review"
+      ],
+      "item_ids": [
+        "since-basic-date",
+        "since-windows-tests"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}
