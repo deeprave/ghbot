@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1795993830,
   "activated_at": 1797563939,
   "progress": {
@@ -15,8 +15,13 @@
     "status": "resolved",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/ghbot/pull/94",
+    "head_branch": "feature/improve-since-parsing",
+    "target_branch": "main",
+    "commit": "96e833b"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797565189
+  "updated_at": 1797565270
 }
