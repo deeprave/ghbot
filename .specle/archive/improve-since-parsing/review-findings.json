@@ -2,7 +2,7 @@
   "$schema": "specle://schemas/review-findings/1.0",
   "question": "Does since parsing preserve ISO compatibility and apply local calendar semantics correctly?",
   "scope": "improve-since-parsing",
-  "status": "triaged",
+  "status": "resolved",
   "sources": [
     {
       "id": "independent-since-review",
@@ -208,6 +208,28 @@
         "accepted": 1,
         "varied": 1,
         "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797572427,
+      "source_ids": [
+        "sourcery-pr94-6404368870"
+      ],
+      "item_ids": [
+        "pr94-dst",
+        "pr94-extreme",
+        "pr94-test"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 1,
         "dispatched": 2,
         "completed": 2,
         "pending": 0,
