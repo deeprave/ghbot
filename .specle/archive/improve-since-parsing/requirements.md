@@ -11,8 +11,8 @@ without adding a permissive natural-language parsing dependency.
 - **System timezone**: The local timezone of the running system at parsing time.
 - **Rolling expression**: A positive whole-number quantity followed by `days`, `weeks`, `months`,
   or `years`, meaning that far before the current instant.
-- **Calendar expression**: `last week`, `last month`, or `last year`, resolved from the current
-  local date to the start of the preceding calendar period.
+- **Calendar expression**: `last` or `this` followed by `week`, `month`, or `year`, resolved from
+  the current local date to the start of the preceding or current calendar period respectively.
 
 ## Requirements
 
@@ -31,6 +31,9 @@ constructing a timestamp.
    `N months`, and `N years`.
 5. THE parser SHALL accept `last week`, `last month`, and `last year`.
 6. Every accepted expression SHALL produce a UTC instant before it reaches a processor.
+7. THE parser SHALL accept `this week`, `this month`, and `this year`.
+8. THE parser SHALL accept `week to date`, `month to date`, and `year to date` as aliases for
+   `this week`, `this month`, and `this year` respectively.
 
 ### Requirement 2: Define deterministic relative semantics
 
@@ -45,6 +48,9 @@ timezones.
 3. `last month` SHALL resolve to 00:00 on the first day of the preceding calendar month.
 4. `last year` SHALL resolve to 00:00 on 1 January of the preceding calendar year.
 5. Calendar expressions SHALL be calculated in the system timezone before conversion to UTC.
+6. `this week` SHALL resolve to local midnight on the Monday beginning the current week.
+7. `this month` SHALL resolve to local midnight on the first day of the current month.
+8. `this year` SHALL resolve to local midnight on 1 January of the current year.
 
 ### Requirement 3: Reject unsupported prose safely
 
