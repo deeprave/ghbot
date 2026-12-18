@@ -9,3 +9,5 @@
 - [x] 5. Accept unambiguous compact ISO date-times while rejecting ambiguous numeric dates.
 - [x] 6. Accept basic ISO calendar dates and use an injected timezone with development-only
   `tzdata` for portable daylight-saving tests.
+- [x] 7. Translate local-time conversion `OSError` to an input diagnostic and strengthen the
+  existing CLI routing test to check an exact fixed cutoff.

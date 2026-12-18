@@ -29,6 +29,8 @@ GitHub API data and retain the default thirty-day activity window when no option
 
 Use standard-library date and timezone facilities; do not add a general language parser. Reject
 unsupported, ambiguous or invalid expressions with a useful Click diagnostic before scanning.
+Translate platform local-time conversion errors to the same input diagnostic. For ambiguous or
+nonexistent daylight-saving wall times, retain the system timezone's normal interpretation.
 Existing GitHub timestamps continue through the existing strict normalisation path. CLI help and
 README describe accepted examples and timezone semantics. No report shape or schema changes.
 Allow a timezone to be injected for deterministic tests, retaining system-local behaviour by

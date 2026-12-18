@@ -2,7 +2,7 @@
   "$schema": "specle://schemas/review-findings/1.0",
   "question": "Does since parsing preserve ISO compatibility and apply local calendar semantics correctly?",
   "scope": "improve-since-parsing",
-  "status": "resolved",
+  "status": "triaged",
   "sources": [
     {
       "id": "independent-since-review",
@@ -27,6 +27,19 @@
       "system": "local",
       "kind": "implementation-review",
       "revision": "working-tree-timezone-injection"
+    },
+    {
+      "id": "sourcery-pr94-6404368870",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/ghbot/pull/94#pullrequestreview-6404368870",
+      "revision": "96e833bee6646e5da7fd6e5a66053f7c5ccd7fdc"
+    },
+    {
+      "id": "independent-pr94-followup-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "revision": "working-tree-pr94-followup"
     }
   ],
   "items": [
@@ -95,6 +108,65 @@
         "resulting_change": "improve-since-parsing"
       },
       "outcome": "Injected a timezone and added development-only tzdata for portable DST tests."
+    },
+    {
+      "id": "pr94-dst",
+      "source_ids": [
+        "sourcery-pr94-6404368870"
+      ],
+      "severity": "P3",
+      "description": "Ambiguous or nonexistent local times silently select or shift a cutoff.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/94#discussion_r4972616816",
+      "analysis": "A timezone-less local time in a daylight-saving transition can be nonexistent or occur twice; the current conversion selects an interpretation without reporting it.",
+      "recommendation": "Reject ambiguous and nonexistent local times with a clear diagnostic; an explicit offset disambiguates.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Local-time shifts or ambiguity at DST transitions are acceptable for the intended use; extra checks add needless complexity."
+    },
+    {
+      "id": "pr94-extreme",
+      "source_ids": [
+        "sourcery-pr94-6404368870"
+      ],
+      "severity": "P4",
+      "description": "Platform timezone conversion may raise an unhandled OSError for extreme dates.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/94#discussion_r4972616823",
+      "analysis": "Some platforms can reject local-time conversion for representable extreme dates with OSError, outside the current exception handler.",
+      "recommendation": "Handle OSError alongside existing conversion failures.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Translate platform local-time conversion failures into the normal input diagnostic.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-since-parsing"
+      },
+      "outcome": "Platform timezone conversion errors now produce the normal input diagnostic."
+    },
+    {
+      "id": "pr94-test",
+      "source_ids": [
+        "sourcery-pr94-6404368870"
+      ],
+      "severity": "P4",
+      "description": "CLI routing test checks only the UTC suffix.",
+      "evidence": "https://github.com/deeprave/ghbot/pull/94#discussion_r4972616835",
+      "analysis": "The parser has fixed-time boundary tests, but the command-routing test does not verify the exact value supplied to the runner.",
+      "recommendation": "Strengthen the existing test with a fixed reference and expected UTC cutoff.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Strengthen the existing routing test to assert the intended cutoff.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_change": "improve-since-parsing"
+      },
+      "outcome": "The existing CLI routing test now checks the exact resolved UTC cutoff."
     }
   ],
   "recommendations": [],

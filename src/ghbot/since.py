@@ -32,8 +32,8 @@ def parse_since(
     current = now if now is not None else datetime.now(UTC)
     if current.tzinfo is None or current.utcoffset() is None:
         raise ValueError("reference time must have a timezone")
-    local = current.astimezone(timezone).replace(tzinfo=None)
     try:
+        local = current.astimezone(timezone).replace(tzinfo=None)
         if match := _ROLLING.fullmatch(text):
             amount = int(match[1])
             unit = match[2].rstrip("s")
@@ -65,7 +65,7 @@ def parse_since(
         if result.tzinfo is None and timezone is not None:
             result = result.replace(tzinfo=timezone)
         return result.astimezone(UTC)
-    except (ValueError, OverflowError) as error:
+    except (ValueError, OverflowError, OSError) as error:
         raise ValueError(
             "--since must be an ISO-8601 date or timestamp or a supported past-period expression"
         ) from error

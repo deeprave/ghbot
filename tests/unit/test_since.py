@@ -73,9 +73,19 @@ def test_unsupported_expressions_are_rejected(value):
 )
 def test_since_is_resolved_before_running_reports(arguments, target):
     report = MagicMock(exit_code=0, render=MagicMock(return_value="report\n"))
-    with patch(target, new=AsyncMock(return_value=report)) as run:
+    with (
+        patch(target, new=AsyncMock(return_value=report)) as run,
+        patch(
+            "ghbot.modes.activity.parse_since",
+            side_effect=lambda value: parse_since(
+                value,
+                now=datetime(2026, 4, 2, 1, tzinfo=UTC),
+                timezone=ZoneInfo("Australia/Sydney"),
+            ),
+        ),
+    ):
         result = CliRunner().invoke(cli, arguments)
     assert result.exit_code == 0, result.output
     options = run.await_args.args[2]
     since = (options.get("activity") or options)["since"]
-    assert since.endswith("Z")
+    assert since == "2025-12-31T13:00:00Z"

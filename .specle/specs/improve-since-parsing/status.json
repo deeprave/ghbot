@@ -5,23 +5,22 @@
   "created_at": 1795993830,
   "activated_at": 1797563939,
   "progress": {
-    "completed": 6,
-    "total": 6
+    "completed": 7,
+    "total": 7
   },
   "verification": {
     "status": "pass"
   },
   "review": {
-    "status": "resolved",
+    "status": "pass",
     "findings": 0
   },
   "delivery": {
     "reference": "https://github.com/deeprave/ghbot/pull/94",
     "head_branch": "feature/improve-since-parsing",
-    "target_branch": "main",
-    "commit": "96e833b"
+    "target_branch": "main"
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797565270
+  "updated_at": 1797570813
 }
